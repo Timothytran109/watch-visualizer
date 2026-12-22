@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { Config } from '../config'
 import type { Dims, Materials } from './shared'
-import { Parts, extrusion, lume, rect, ring } from './dialDetails'
+import { Parts, extrusion, lume, rect, facetFrame } from './dialDetails'
 
 const roman = ['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']
 
@@ -116,8 +116,8 @@ export function createMarkers(c:Config,d:Dims,m:Materials,root:T.Group) {
         const xx = R*x+shift
         const yy = R*y
         parts.add(extrusion(rect(w-.02,h-.02),.052,.048),m.metal(c.indexMetal,'dark'),xx,yy,.055,-theta)
-        parts.add(extrusion(ring(w,h,insetW,insetH),.18,.094),metal,xx,yy,.164,-theta)
-        parts.add(extrusion(rect(insetW+.01,insetH+.01),.19,.025),light.material,xx,yy,.164,-theta)
+        parts.add(facetFrame(w+.15,h+.15,insetW,insetH,.40),metal,xx,yy,.055,-theta)
+        parts.add(extrusion(rect(insetW+.01,insetH+.01),.20,.012),light.material,xx,yy,.164,-theta)
         parts.add(new T.PlaneGeometry(2.9,h+2.9),light.spill,xx,yy,.457,-theta)
       }
     } else {

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { weekdays, type Config } from '../config'
 import type { Materials } from './shared'
-import { extrusion, Parts, rect, ring } from './dialDetails'
+import { extrusion, Parts, rect, facetFrame } from './dialDetails'
 import { printedTexture } from './dialShader'
 
 const tau = Math.PI*2
@@ -56,7 +56,7 @@ export function calendar(c:Config,x:number,m:Materials,face:T.Shape,details:Part
   const path = new T.Path(aperture.getPoints().map(p=>new T.Vector2(p.x+x-offset,p.y)))
   face.holes.push(path)
   const metal = m.metal(c.indexMetal)
-  details.add(extrusion(ring(w+.46,height+.46,w,height),.104,.056),metal,x-offset,0,.071)
+  details.add(facetFrame(w+.48,height+.48,w,height,.211),metal,x-offset,0,.013)
   if(day) {
     details.add(extrusion(rect(.088,height+.10),.085,.02),metal,x-dateWidth/2,0,.061)
     root.add(wheel(x-(dateWidth+dayWidth)/2,true,weekdays.indexOf(c.weekday),m))

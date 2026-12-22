@@ -90,7 +90,7 @@ export class Studio {
     }
     if(s.time!==this.session.time||this.previousTime<0){
       const [h,m]=s.time.split(':').map(Number)
-      this.fixedSeconds=h*3600+m*60+32
+      this.fixedSeconds=h*3600+m*60+38
       this.previousTime=this.fixedSeconds
     }
     if(s.light.angle!==this.session.light.angle)this.invalid=true

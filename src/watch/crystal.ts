@@ -23,7 +23,7 @@ export function sapphire() {
 
 function lensGeometry(x:number, top:(r:number)=>number) {
   // A shallow convex superellipse, conforming to either face of the sapphire.
-  const positions:number[] = [x,0,top(x)+1.04]
+  const positions:number[] = [x,0,top(x)+1.08]
   const indices:number[] = []
   const segments = 72
   for(let i = 1; i<=17; i++) {
@@ -33,7 +33,7 @@ function lensGeometry(x:number, top:(r:number)=>number) {
       const dx = Math.cos(a), dy = Math.sin(a)
       const radius = t/Math.pow(dx**4 + dy**4,.25)
       const u = x + radius*dx*2.21, v = radius*dy*1.64
-      const height = i===17 ? 0 : .26 + .78*(1-t*t)
+      const height = i===17 ? 0 : 1.08 - .137*((u-x)**2+v*v)
       positions.push(u,v,top(Math.hypot(u,v))+height)
       const index = 1+(i-1)*segments+j
       const next = 1+(i-1)*segments+(j+1)%segments
@@ -68,7 +68,7 @@ export function createCrystal(c:Config,d:Dims) {
   turn(group,sapphire(),section,160).renderOrder = 5
   if(c.magnifier && c.movement !== 'NH38') {
     const lens = new T.Mesh(lensGeometry(d.dialR*.765,upper),new T.MeshPhysicalMaterial({
-      color:0xf9fdff,roughness:.02,ior:1.76,transmission:1,thickness:3.2,specularIntensity:.62,
+      color:0xf9fdff,roughness:.005,ior:1.76,transmission:1,thickness:3.1,specularIntensity:.62,
       specularColor:0xd2deff
     }))
     group.add(lens)

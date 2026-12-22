@@ -14,7 +14,7 @@ export const defaultLight:LightOptions={environment:'Studio',intensity:1,exposur
 
 const presets = {
   // Ambient reflections, key strength, key temperature, fill temperature, night fraction, backdrop
-  Studio:[.93,1.02,0xfff8ed,0xecf3ff,0,'#e9e8e4'],
+  Studio:[.68,1.32,0xfff8ed,0xecf3ff,0,'#e9e8e4'],
   Daylight:[1.2,1.7,0xfff8ed,0xc4dcff,0,'#e0e6eb'],
   Overcast:[1.1,.27,0xddecff,0xdbedff,0,'#d2d6d8'],
   'Warm indoor':[.62,1.42,0xffbf83,0xffd9a1,.06,'#d6c5b0'],
@@ -40,15 +40,17 @@ function studioMap(){
       // Bright sources in front and on the rim, black cards between.
       if(z>0){
         power=.03+.44*(v+.45)**2
-        if(u<-.32&&u>-.86&&v>-.83&&v<.95)power=1.3+4.2*(u+.86)
-        if(u>.28&&u<.82&&v>-.72&&v<.92)power=.32+2.1*(.82-u)+.9*v
-        if(v>.50&&v<.88)power=2.4+3*(.88-v)
-        if(u>-.19&&u<.17&&v>-.42&&v<.52)power=.095+.56*(v+.42)
-        if(v<-.58&&v>-.84)power=.46+(v+.84)*3.8
+        if(u<-.32&&u>-.86&&v>-.83&&v<.95)power=0.09+2.5*((u+.32)/.54)**2+.16*(1.+v)
+        if(u>.28&&u<.82&&v>-.72&&v<.92)power=.14+2.6*(.82-u)**2+.13*(1.+v)
+        if(v>.50&&v<.88)power=.16+4.8*(.88-v)
+        if(u>-.19&&u<.17&&v>-.42&&v<.52)power=.055+.88*(v+.42)
+        if(v<-.58&&v>-.84)power=.15+(v+.84)*4.8
+        if(u>-.74&&u<-.67&&v<.68)power=3.2
+        if(u>.46&&u<.6&&v<.52)power=2.3
         if(u>.88||u<-.94)power=.012
         if(u>.075&&u<.135&&v>.21)power=3
       } else {
-        if(Math.abs(u)>.35&&Math.abs(u)<.69)power=.55+1.7*(v+1)
+        if(Math.abs(u)>.35&&Math.abs(u)<.69)power=.22+.82*(v+1)
         if(v>-.7&&v<.08)power=.027
         if(v<-.66)power=.42+1.6*(1.+v)
         if(v>.7)power=2.7

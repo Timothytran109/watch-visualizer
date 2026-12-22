@@ -10,41 +10,67 @@ import { createMovement } from './movement'
  * beyond the round case so both end links can sit between the lugs. */
 function lugs(root:T.Group,d:Dims,m:Materials,metal:Metal) {
   const L = d.lugY
-  const stations = Array.from({length:29},(_,i)=>4+(L-4-.24)*i/28)
-  stations.push(L-.09,L-.025,L)
+  const stations = Array.from({length:33},(_,i)=>(L-.52)*i/32)
+  stations.push(L-.33,L-.18,L-.08,L-.025,L)
   const sections = stations.map(y=>{
-    const t = (y-4)/(L-4)
-    const inner = Math.max(d.lugWidth/2,Math.sqrt(Math.max(0,(d.r-1.36)**2-y*y)))
-    const outer = T.MathUtils.lerp(d.r-.49,d.lugWidth/2+2.6,t*(.77+.23*t))
-    const cut = Math.max(0,y-L+.24)
-    const u = inner+cut*.49,v = outer-cut*.58
-    const top = .69-1.27*t**2-cut
-    const base = -4.46-.89*t*t+cut
-    return [
-      [u+.15,top-.09],[u+.24,top-.06],[v-.43,top],[v-.35,top-.025],
-      [v-.045,top-.295],[v,top-.375],[v+.018,top-.6],[v-.09,base+.47],
-      [v-.16,base+.28],[v-.39,base+.05],[v-.48,base],[u+.22,base],
-      [u+.06,base+.12],[u,base+.235],[u,top-.24],[u+.15,top-.09]
+    const t = y/L
+    const inner = Math.max(d.lugWidth/2,Math.sqrt(Math.max(0,(d.r-1.46)**2-y*y)))
+    const outer = T.MathUtils.lerp(d.r+.02,d.lugWidth/2+2.6,t*t*(1.77-.77*t))
+    // Round over the toe, turn down the shoulder and narrow its polished bevel.
+    const cut = .52-Math.sqrt(.52**2-Math.max(0,y-L+.52)**2)
+    const u = inner+cut*.39, v = outer-cut*.65
+    const top = .73-1.33*t**3-cut
+    const base = -4.67-.74*t*t+cut*.85
+    const bevel = .14+.31*t*t
+    const rise = Math.min(.3,(v-u)*.063)
+    // [X, Z, finish, local occlusion, blend normals into the next surface]
+    const section:number[][] = [
+      [u+.15,top-.16,0,.59,0],
+      [u+.20,top-.10,0,.89,0],
     ]
+    for(let j=0;j<=8;j++) {
+      const f = j/8
+      const x = T.MathUtils.lerp(u+.23,v-bevel-.14,f)
+      const z = top-.08+rise*(.49-2*(f-.45)**2)-.085*f
+      const seat = T.MathUtils.smoothstep(Math.hypot(x,y)-d.r,-.56,1.76)
+      const occlusion = (.35+.65*seat)*(1-.29*Math.exp(-f*8))
+      section.push([x,z,j<8?1:0,occlusion,j>0 && j<8?1:0])
+    }
+    const shoulder = section[section.length-1][1]
+    section.push(
+      [v-bevel-.065,shoulder-.026,0,.93,1],[v-bevel,shoulder-.066,0,1,0],
+      [v-.125,shoulder-.07-bevel*.81,0,1,0],[v-.072,shoulder-.19-bevel*.81,0,1,1],
+      [v-.028,shoulder-.39-bevel*.78,0,1,1],
+      [v+.024,top-1.42,0,.97,1],[v+.03,top-2.09,0,.98,1],[v-.011,base+1.51,0,1,1],
+      [v-.081,base+.83,0,1,1],[v-.162,base+.49,0,1,1],[v-.227,base+.35,0,.98,0],
+      [v-.46,base+.09,0,.95,0],[v-.58,base+.025,0,.9,1],[v-.675,base,1,.81,0],
+      [u+.28,base,0,.64,0],[u+.075,base+.12,0,.63,1],[u,base+.265,0,.51,0],
+      [u,top-.32,0,.37,0],[u+.15,top-.16,0,.59,0]
+    )
+    return section
   })
-  const positions:number[] = [], uv:number[] = []
+  const positions:number[] = [], uv:number[] = [], colors:number[] = []
   const indices:number[][] = [[],[]]
   for (const sx of [-1,1]) for (const sy of [-1,1]) {
     const face = (kind:number,a:number,b:number,c:number) =>
       sx*sy>0 ? indices[kind].push(a,b,c) : indices[kind].push(a,c,b)
     const add = (i:number,j:number) => {
-      const [x,z] = sections[i][j]
+      const [x,z,,shade] = sections[i][j]
       positions.push(sx*x,sy*stations[i],z)
-      uv.push(x/5,stations[i]/15)
+      uv.push((x+.064*stations[i])/10,stations[i]/22)
+      colors.push(shade,shade,shade)
     }
+    // Reuse longitudinal vertices on curved surfaces. Split on crisp edges.
     for (let j=0;j<sections[0].length-1;j++) {
-      const kind = j===1 || j===10 ? 1:0
-      for (let i=0;i<sections.length;i++) {
+      const kind = sections[0][j][2]
+      const rows = sections.length
+      if(!sections[0][j][4]) for(let i=0;i<rows;i++) add(i,j)
+      for(let i=0;i<rows;i++) {
         const k = positions.length/3
-        add(i,j); add(i,j+1)
+        add(i,j+1)
         if(i) {
-          face(kind,k-2,k-1,k)
-          face(kind,k,k-1,k+1)
+          face(kind,k-rows-1,k-1,k-rows)
+          face(kind,k-rows,k-1,k)
         }
       }
     }
@@ -57,11 +83,16 @@ function lugs(root:T.Group,d:Dims,m:Materials,metal:Metal) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.setIndex(indices.flat())
   geo.addGroup(0,indices[0].length,0)
   geo.addGroup(indices[0].length,indices[1].length,1)
   geo.computeVertexNormals()
-  root.add(new T.Mesh(geo,[m.metal(metal),m.metal(metal,'brushed')]))
+  const normal = geo.attributes.normal
+  for(let i=0;i<normal.count;i++) if(positions[3*i+1]===0) normal.setY(i,0)
+  const finish = [m.metal(metal).clone(),m.metal(metal,'brushed').clone()]
+  finish.forEach(mat=>mat.vertexColors=true)
+  root.add(new T.Mesh(geo,finish))
 }
 
 function crown(root:T.Group,d:Dims,m:Materials,metal:Metal) {
@@ -100,11 +131,19 @@ export function createCase(c:Config,d:Dims,m:Materials):Assembly {
   const r = d.r, a = d.dialR, b = d.crystalR
   const bright = m.metal(metal)
   const shadow = m.metal(metal,'dark')
-  turn(root,bright,[
+  const barrel = turn(root,bright,[
     [a+.06,-5.04],[r-1.5,-5.04],[r-1.08,-4.97],[r-.34,-4.48],[r-.14,-4.21],
     [r-.03,-3.79],[r+.04,-2.46],[r+.02,-.91],[r-.05,.17],[r-.15,.47],
     [r-.48,.76],[r-.78,.84],[r-.78,1.01],[a+.06,1.01],[a+.06,-5.04]
   ],192)
+  // Relieve the cylindrical core beneath the continuous side wall.
+  const p = barrel.geometry.attributes.position
+  for(let i=0;i<p.count;i++) {
+    const x = p.getX(i), y = p.getY(i)
+    const overlap = T.MathUtils.smoothstep(Math.abs(x),d.lugWidth/2,d.lugWidth/2+3)
+    const shoulder = T.MathUtils.smoothstep(Math.hypot(x,y),r-1.64,r-.42)
+    p.setX(i,x-Math.sign(x)*.72*overlap*shoulder)
+  }
   ring(root,shadow,r-.6,.12,.94)
   lugs(root,d,m,metal)
   crown(root,d,m,c.caseMetal==='Two-tone'?'Yellow gold':metal)

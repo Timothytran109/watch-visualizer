@@ -16,7 +16,7 @@ function brush(ctx:CanvasRenderingContext2D,r:number) {
     const a = random()*tau
     const x = Math.cos(a), y = Math.sin(a)
     const start = r*random()*.66
-    ctx.globalAlpha = .011+random()*.043
+    ctx.globalAlpha = .017+random()*.059
     ctx.lineWidth = random()*.019+.005
     ctx.strokeStyle = random()<.49?'#f7efe3':'#08060a'
     ctx.beginPath()
@@ -99,8 +99,8 @@ export function dialPrint(c:Config,r:number) {
   if (c.branding) {
     ctx.fillStyle = c.ink
     // Lettering sits above and below the hand stack within the clear zone.
-    caption(ctx,c.brand,-4.89,1.14,8.6,.19,'600 $px Georgia, "Times New Roman", serif')
-    caption(ctx,c.secondary,5.30,.70,7.95,.128,'500 $px Arial, sans-serif')
+    caption(ctx,c.brand,-4.70,1.33,8.95,.153,'600 $px Georgia, "Times New Roman", serif')
+    caption(ctx,c.secondary,5.30,.825,8.3,.155,'600 $px Arial, sans-serif')
     if(c.secondary) {
       ctx.strokeStyle = c.ink
       ctx.globalAlpha = .75

@@ -1,0 +1,137 @@
+import { useRef, useState, type ReactNode } from 'react'
+import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw } from 'lucide-react'
+import { type Config, type Metal, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, colorName, inkFor, weekdays } from '../config'
+import { Choice, Swatches, Color, Toggle, Slider, Tool } from './controls'
+
+const groups=['Case & bezel','Dial','Hands','Indices','Bracelet','Crystal','Movement','Lume','Branding'] as const
+type Group=typeof groups[number]
+type Change=(patch:Partial<Config>)=>void
+const paths:Record<Group,ReactNode>={
+  'Case & bezel':<><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="6.1"/><path d="M5.5 7.4 6 2h12l.5 5.4m-13 9.2L6 22h12l.5-5.4M20 10.5h2v3h-2"/></>,
+  Dial:<><circle cx="12" cy="12" r="9"/>{Array.from({length:12},(_,i)=><path key={i} transform={'rotate('+i*30+' 12 12)'} d={i%3===0?'M12 5v2.6':'M12 5v1.5'}/>)}<circle cx="12" cy="12" r=".65"/></>,
+  Hands:<><circle cx="11" cy="13" r="1.6"/><path d="m11.2 11.5 6.6-6.9 3.7-2-1.9 3.7-7 6.6m-3.1.2-5.8-5L2 5l3.3 1.3 5.1 5.3M4 20l6-6"/></>,
+  Indices:<>{Array.from({length:12},(_,i)=><rect key={i} transform={'rotate('+i*30+' 12 12)'} x={i%3===0?11.2:11.5} y="2.5" width={i%3===0?1.6:1} height={i%3===0?4.5:3.4} strokeWidth=".9"/>)}</>,
+  Bracelet:<><rect x="5" y="2" width="14" height="20" rx="1.5"/><path d="M9 2v20m6-20v20M5 7h4m6 0h4M5 12h4m6 0h4M5 17h4m6 0h4M9 4.5h6m-6 5h6m-6 5h6m-6 5h6"/></>,
+  Crystal:<><path d="m2 13 3-5q7-4 14 0l3 5v3c0 4-20 4-20 0z"/><path d="M2 13c0 4 20 4 20 0M6 11l2-2m1 3 3-3"/></>,
+  Movement:<><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>{Array.from({length:12},(_,i)=><path key={i} transform={'rotate('+i*30+' 12 12)'} strokeWidth="2.2" d="M12 2.2v1.6"/>)}<path d="M12 4v5m0 6v5M4 12h5m6 0h5"/></>,
+  Lume:<><path d="M19.7 15.2A8.8 8.8 0 0 1 8.8 4.3a8.8 8.8 0 1 0 10.9 10.9Z"/><path d="m16 2 .9 4.1L21 7l-4.1.9L16 12l-.9-4.1L11 7l4.1-.9Z"/></>,
+  Branding:<path d="M4 8V4h16v4m-8-4v16m-4 0h8"/>
+}
+const alloyColors={'Steel':'#bbbec2','Yellow gold':'#e6b356','Rose gold':'#e3a182','Two-tone':'#aa977c'}
+function Alloy({label,value,onChange,dual=false}:{label:string,value:Config['caseMetal'],onChange:(value:Metal)=>void,dual?:boolean}){
+  return <div className="field"><div className="label">{label}<span>{value==='Steel'?'Stainless steel':value}</span></div>
+    <div className="alloys" role="group" aria-label={label}>{(dual?cases:metals).map(item=>
+      <button type="button" key={item} aria-pressed={value===item} onClick={()=>onChange(item as Metal)}><i className={item==='Two-tone'?'bicolor':''} style={{backgroundColor:alloyColors[item]}}/>{item}</button>)}</div>
+  </div>
+}
+
+function LumePicker({label,value,onChange,day}:{label:string,value:Pigment,onChange:(p:Pigment)=>void,day:boolean}){
+  const colors=day?['#d4e3ed','#d1e8c4','#ffdf70','#f0d399']:['#49bfff','#57ffa1','#fff445','#ffae56']
+  return <div className="lumeRow">{label}<div role="group" aria-label={label}>{pigments.map((name,i)=>
+    <button type="button" key={name} aria-pressed={value===name} aria-label={name} title={name} style={{backgroundColor:colors[i]}} onClick={()=>onChange(name)}/>)}</div></div>
+}
+
+function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:Change,night:boolean,toggleNight:()=>void}){
+  switch(group){
+    case 'Case & bezel':return <>
+      <Choice label="Diameter" value={c.size} items={sizes} unit=" mm" onChange={size=>patch({size})}/>
+      <Alloy label="Case metal" value={c.caseMetal} dual onChange={caseMetal=>patch({caseMetal})}/>
+      <Choice label="Bezel" value={c.bezel} items={bezels} onChange={bezel=>patch({bezel})}/>
+      <Alloy label="Bezel metal" value={c.bezelMetal} onChange={bezelMetal=>patch({bezelMetal})}/>
+    </>
+    case 'Dial':return <>
+      <Swatches label="Dial color" colors={dials} custom value={c.dial} onChange={dial=>patch({dial,...(c.ink===inkFor(c.dial)?{ink:inkFor(dial)}:{})})}/>
+      <Choice label="Finish" items={finishes} value={c.finish} onChange={finish=>patch({finish})}/>
+    </>
+    case 'Hands':return <>
+      <Choice label="Style" items={hands} value={c.hands} onChange={hands=>patch({hands})}/>
+      <Alloy label="Hour and minute" value={c.handMetal} onChange={handMetal=>patch({handMetal})}/>
+      <Color label="Seconds hand" value={c.secondColor} onChange={secondColor=>patch({secondColor})}/>
+    </>
+    case 'Indices':return <>
+      <Choice label="Style" items={markers} value={c.indices} onChange={indices=>patch({indices})}/>
+      <Alloy label="Index metal" value={c.indexMetal} onChange={indexMetal=>patch({indexMetal})}/>
+    </>
+    case 'Bracelet':return <>
+      <Choice label="Style" items={straps} value={c.bracelet} onChange={bracelet=>patch({bracelet})}/>
+      {c.bracelet==='Leather'?<Color label="Leather color" value={c.leather} onChange={leather=>patch({leather})}/>:<Alloy label="Center links" value={c.centerMetal} onChange={centerMetal=>patch({centerMetal})}/>}
+      <Alloy label={c.bracelet==='Leather'?'Clasp':'Outer links'} value={c.outerMetal} onChange={outerMetal=>patch({outerMetal})}/>
+    </>
+    case 'Crystal':return <>
+      <Choice label="Sapphire profile" items={crystals} value={c.crystal} onChange={crystal=>patch({crystal})}/>
+      {c.movement!=='NH38'&&<Toggle label="Date magnifier" value={c.magnifier} onChange={magnifier=>patch({magnifier})}/>}
+    </>
+    case 'Movement':return <>
+      <Choice label="Automatic caliber" items={movements} value={c.movement} onChange={movement=>patch({movement})}/>
+      {c.movement==='NH38'?<>
+        <Toggle label="Open heart" value={c.openHeart} onChange={openHeart=>patch({openHeart})}/>
+        <p className="note">Three hands, no date. The balance opening follows the <a href="https://www.timemodule.com/upload/category/27/spec_sheet/NH38_SS.pdf#page=8" target="_blank" rel="noreferrer">NH38A drawing</a>. Check the actual dial and case before purchase.</p>
+      </>:<>
+        <Slider label="Date" min={1} max={31} step={1} units="" value={c.date} onChange={date=>patch({date})}/>
+        {c.movement==='NH36'&&<Choice label="Day" items={weekdays} value={c.weekday} onChange={weekday=>patch({weekday})}/>}
+      </>}
+      <p className="note">Movement visualization is illustrative. Fit is unverified.</p>
+    </>
+    case 'Lume':return <>
+      <Toggle label="Night preview" value={night} onChange={toggleNight}/>
+      <div className="field"><div className="label">Daylight pigment</div>
+        <LumePicker label="Hands" day value={c.handPigment} onChange={handPigment=>patch({handPigment})}/>
+        <LumePicker label="Indices" day value={c.indexPigment} onChange={indexPigment=>patch({indexPigment})}/>
+      </div>
+      <div className="field nightPick"><div className="label">Night emission</div>
+        <LumePicker label="Hands" day={false} value={c.handGlow} onChange={handGlow=>patch({handGlow})}/>
+        <LumePicker label="Indices" day={false} value={c.indexGlow} onChange={indexGlow=>patch({indexGlow})}/>
+      </div>
+      <Slider label="Intensity" value={c.lume} onChange={lume=>patch({lume})}/>
+      <p className="note">Simulated glow. Actual color and brightness vary by product.</p>
+    </>
+    case 'Branding':return <>
+      <Toggle label="Show branding" value={c.branding} onChange={branding=>patch({branding})}/>
+      {c.branding&&<>
+        <label className="textField">Brand<input maxLength={24} value={c.brand} onChange={e=>patch({brand:e.target.value})}/></label>
+        <label className="textField">Secondary text<input maxLength={24} value={c.secondary} onChange={e=>patch({secondary:e.target.value})}/></label>
+        <Color label="Text color" value={c.ink} onChange={ink=>patch({ink})}/>
+      </>}
+    </>
+  }
+}
+
+interface Props {
+  c:Config
+  patch:Change
+  shuffle:()=>void
+  reset:()=>void
+  details:()=>void
+  night:boolean
+  toggleNight:()=>void
+}
+export function Inspector({c,patch,shuffle,reset,details,night,toggleNight}:Props){
+  const [active,setActive]=useState<Group|null>('Dial')
+  const scroll=useRef<HTMLDivElement>(null)
+  const values=[c.size+' mm · '+c.bezel,colorName(c),c.hands,c.indices,c.bracelet,c.crystal+' sapphire',c.movement,c.handGlow===c.indexGlow?c.indexGlow:'Mixed',c.branding?c.brand:'Off']
+  function open(group:Group){
+    setActive(active===group?null:group)
+    requestAnimationFrame(()=>{
+      const area=scroll.current, panel=area?.querySelector<HTMLElement>('.expanded')
+      if(!area||!panel)return
+      const end=panel.offsetTop+panel.offsetHeight
+      if(end>area.scrollTop+area.clientHeight||panel.offsetTop<area.scrollTop)
+        area.scrollTo({top:Math.min(panel.offsetTop,end-area.clientHeight+18),behavior:'smooth'})
+    })
+  }
+  return <aside>
+    <div className="panelTitle"><h2>Customize</h2>
+      <Tool label="Randomize design" action={shuffle}><Shuffle/></Tool><Tool label="Reset design" action={reset}><RotateCcw/></Tool>
+    </div>
+    <div className="accordion" ref={scroll}>
+      {groups.map((name,i)=><section key={name} className={active===name?'expanded':''}>
+        <button type="button" className="sectionHead" aria-expanded={active===name} onClick={()=>open(name)}>
+          <svg className="partIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.24" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{paths[name]}</svg>
+          {name}<span>{active===name?'':values[i]}</span><ChevronDown size={16}/>
+        </button>
+        {active===name&&<div className="options"><Options group={name} c={c} patch={patch} night={night} toggleNight={toggleNight}/></div>}
+      </section>)}
+    </div>
+    <div className="panelFooter"><button type="button" className="details" onClick={details}><ListChecks/>Build summary<ChevronRight/></button></div>
+  </aside>
+}

@@ -52,3 +52,33 @@ export const initial: Config = {
   crystal:'Flat',magnifier:false,bracelet:'Jubilee',outerMetal:'Steel',centerMetal:'Steel',leather:'#563025',
   branding:true,brand:'VELLUNE',secondary:'AUTOMATIC',ink:'#342919',date:18,weekday:"FRI"
 }
+
+export const dials:Record<string,string> = {
+  Champagne:initial.dial, Silver:'#bfc3ca', White:'#f7f6f2', Black:'#191b20', Navy:'#123965',
+  'Ice blue':'#88c4da', Forest:'#14533c', Burgundy:'#792b3d', Cream:'#e4d8b7'
+}
+export const colorName=(c:Config)=>Object.keys(dials).find(k=>dials[k]===c.dial)??'Custom'
+export function inkFor(hex:string){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
+  return r*.299+g*.587+b*.114<125?'#f7f1e5':initial.ink
+}
+const silver={indexMetal:'Steel',handMetal:'Steel',secondColor:'#666e7b'} as const
+function preset(name:string,props:Partial<Config>){
+  return {name,config:{...initial,ink:inkFor(props.dial??initial.dial),...props}}
+}
+export const presets = [
+  preset('Champagne Classic',{}),
+  preset('Glacier Blue',{...silver,size:39,dial:dials['Ice blue'],bezel:'Smooth',bracelet:'Oyster',hands:'Baton',handGlow:'Blue',indexGlow:'Blue'}),
+  preset('Emerald Open Heart',{movement:'NH38',size:40,dial:dials.Forest,bezelMetal:'Yellow gold',caseMetal:'Two-tone',centerMetal:'Yellow gold',hands:'Sword'}),
+  preset('Midnight Gold',{size:39,dial:dials.Black,finish:'Lacquer',caseMetal:'Yellow gold',bezelMetal:'Yellow gold',indices:'Roman',bracelet:'Leather',leather:'#181719'}),
+  preset('Heritage Cream',{movement:'NH38',openHeart:false,caseMetal:'Rose gold',bezel:'Smooth',bezelMetal:'Rose gold',indexMetal:'Rose gold',handMetal:'Rose gold',indices:'Arabic',dial:dials.Cream,finish:'Matte',bracelet:'Leather'}),
+  preset('Atlantic Sport',{...silver,movement:'NH36',size:41,dial:dials.Navy,bezel:'Dive',hands:'Mercedes',bracelet:'Oyster',secondColor:'#cd4f2e'}),
+  preset('Sterling Silver',{...silver,bezel:'Smooth',hands:'Baton',bracelet:'Oyster',dial:dials.Silver,finish:'Matte',movement:'NH38',openHeart:false})
+]
+function pick<T>(items:readonly T[]):T {return items[Math.floor(Math.random()*items.length)]}
+export function randomDesign(current:Config):Config{
+  const metal=pick(metals),dial=pick(Object.values(dials))
+  return {...current,size:pick(sizes),caseMetal:metal,bezel:pick(bezels),bezelMetal:metal,
+    hands:pick(hands),indices:pick(markers),indexMetal:pick(metals),handMetal:pick(metals),
+    dial,ink:inkFor(dial),finish:pick(finishes),bracelet:pick(straps),outerMetal:metal,centerMetal:pick(metals)}
+}

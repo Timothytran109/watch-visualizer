@@ -21,9 +21,9 @@ const sunburst = /* glsl */ `
   float projected = dot(halfDir,lateral);
   float along = dot(halfDir,axis);
   float cos2 = projected*projected / max(.0001,projected*projected + along*along);
-  float glint = pow(cos2,6.);
-  float secondary = pow(1.0 - cos2, 10.);
-  float strength = 0.58 + 0.54*cos2 + 0.68*glint + 0.41*secondary;
+  float glint = pow(cos2,7.);
+  float secondary = pow(1.0 - cos2, 8.);
+  float strength = 0.32 + 0.35*cos2 + 0.99*glint + 0.78*secondary;
   outgoingLight *= mix(1.,strength,smoothstep(.01,.12,rDial));
 `
 
@@ -33,7 +33,7 @@ export function dialMaterial(c:Config, ink:HTMLCanvasElement) {
   const material = new MeshPhysicalMaterial({
     map: printedTexture(ink),
     color: 0xffffff,
-    roughness: sun ? 0.48 : lacquer ? 0.26 : 0.85,
+    roughness: sun ? 0.54 : lacquer ? 0.26 : 0.85,
     metalness: sun ? 0.47 : 0.02,
     clearcoat: lacquer ? 0.58 : 0,
     clearcoatRoughness: 0.12,
@@ -50,7 +50,7 @@ export function dialMaterial(c:Config, ink:HTMLCanvasElement) {
       vec2 pDial = 2. * vMapUv - 1.;
       float rDial = length(pDial);
       ${sun ? sunburst : ''}
-      outgoingLight *= 1. - .13*smoothstep(.82,1.,rDial) - .36*smoothstep(.96,1.,rDial);
+      outgoingLight *= 1. - .23*smoothstep(.77,1.,rDial) - .39*smoothstep(.96,1.,rDial);
       #include <opaque_fragment>
     `)
   }

@@ -9,7 +9,7 @@ import { Parts, extrusion } from './dialDetails'
 import { dialPrint } from './dialPrint'
 import { dialMaterial } from './dialShader'
 
-function emblem(parts:Parts,material:T.Material,scale:number) {
+function emblem(parts:Parts,material:T.Material,base:T.Material,scale:number) {
   function chevron(width:number,height:number,thickness:number,y:number) {
     const mark = new T.Shape()
     mark.moveTo(-width/2,height)
@@ -19,6 +19,7 @@ function emblem(parts:Parts,material:T.Material,scale:number) {
     mark.lineTo(0,thickness*1.36)
     mark.lineTo(-width/2+thickness,height)
     mark.closePath()
+    parts.add(extrusion(mark,.019,.055).scale(scale,scale,1),base,0,y*scale,.014)
     parts.add(extrusion(mark,.085,.025).scale(scale,scale,1),material,0,y*scale,.04)
   }
   chevron(2.33,1.58,.216,6.49)
@@ -60,7 +61,7 @@ export function createDial(c:Config,d:Dims,m:Materials):Assembly {
   const balance = c.movement==='NH38' && c.openHeart
     ? createBalance(c,m,face,details,root) : undefined
   if (c.movement !== 'NH38') calendar(c,d.dialR*.765,m,face,details,disks)
-  if (c.branding) emblem(details,m.metal(c.indexMetal),d.dialR/14.15)
+  if (c.branding) emblem(details,m.metal(c.indexMetal),m.metal(c.indexMetal,'dark'),d.dialR/14.15)
   details.mount(dial)
   const illuminate = createMarkers(c,d,m,dial)
   dial.add(blank(c,face,r,m))

@@ -11,9 +11,9 @@ interface Pose {
   height:number
 }
 const poses:Record<View,Pose>={
-  Perspective:{yaw:.39,pitch:-.26,roll:-.22,y:0,z:-12,height:78},
-  Front:{yaw:0,pitch:0,roll:0,y:0,z:0,height:74},
-  Side:{yaw:1.55,pitch:-.07,roll:0,y:0,z:-22,height:81},
+  Perspective:{yaw:.35,pitch:-.145,roll:-.40,y:0,z:-20,height:83},
+  Front:{yaw:0,pitch:0,roll:0,y:0,z:0,height:83},
+  Side:{yaw:1.55,pitch:-.07,roll:0,y:0,z:-22,height:86},
   Back:{yaw:Math.PI,pitch:.05,roll:0,y:0,z:-4,height:55},
   Macro:{yaw:.06,pitch:-.14,roll:0,y:0,z:0,height:33},
   Bracelet:{yaw:.68,pitch:-.72,roll:-.3,y:-23,z:-7,height:33}

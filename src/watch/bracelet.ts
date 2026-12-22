@@ -110,21 +110,34 @@ function clasp(c:Config,d:Dims,m:Materials) {
   const width=d.lugWidth-3.35
   const brushed=m.metal(c.outerMetal,'brushed'),bright=m.metal(c.outerMetal,'polished')
   const detail=m.metal(c.centerMetal,'polished')
-  const part=(w:number,h:number,t:number,x:number,y:number,z:number,r:number,material:Material)=>{
-    const plate=new Mesh(new RoundedBoxGeometry(w,h,t,3,r),material)
-    plate.position.set(x,y,z)
-    plate.castShadow=plate.receiveShadow=true
-    root.add(plate)
-    return plate
+  const shadow=m.metal(c.outerMetal,'dark')
+  const plates=new Map<Material,BufferGeometry[]>()
+  const part=(w:number,h:number,t:number,x:number,y:number,z:number,r:number,material:Material,angle=0)=>{
+    const pieces=plates.get(material) ?? []
+    const plate=new RoundedBoxGeometry(w,h,t,2,r)
+    pieces.push(plate)
+    plates.set(material,pieces)
+    plate.rotateZ(angle).translate(x,y,z)
   }
-  part(width-1.2,23,2.1,0,0,-47.6,.72,bright)
+  part(width-1.2,23,2.1,0,0,-47.6,.72,shadow)
   part(width,21.6,1.62,0,0,-49.12,.48,brushed)
   part(width+.12,4.5,1.2,0,-8.8,-49.83,.43,detail)
   for(const sign of [-1,1]) {
     part(.62,20,2.76,sign*(width/2-.29),0,-48.2,.26,bright)
     part(1.37,4.28,1.54,sign*(width/2),.7,-47.55,.32,brushed)
-    part(.54,4.9,.34,sign*1.13,.35,-50,.12,detail).rotation.z=-sign*.50
-    part(.39,2.34,.34,sign*.54,1.54,-50,.10,detail).rotation.z=-sign*.50
+    part(.54,4.9,.34,sign*1.13,.35,-50,.12,detail,-sign*.50)
+    part(.39,2.34,.34,sign*.54,1.54,-50,.10,detail,-sign*.50)
+  }
+  // Folded blades and their pivot shafts are visible through the wrist loop.
+  for (const sign of [-1,1]) {
+    part(1.7,19.9,.68,sign*(width/2-2.46),0,-46.33,.24,shadow)
+    part(.19,17.5,.21,sign*(width/2-1.86),0,-46.00,.08,bright)
+    part(width-3.2,1.18,.88,0,sign*9.45,-46.41,.38,shadow)
+  }
+  for(const [material,shapes] of plates) {
+    const body=new Mesh(mergeGeometries(shapes),material)
+    body.castShadow=body.receiveShadow=true
+    root.add(body)
   }
   return root
 }

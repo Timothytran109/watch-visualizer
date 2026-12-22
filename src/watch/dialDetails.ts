@@ -3,10 +3,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Pigment } from '../config'
 
 export const pigment:Record<Pigment,string> = {
-  Blue:'#cee7ed', Green:'#daefc9', Yellow:'#ffe574', 'Vintage cream':'#f6dea2',
+  Blue:'#cee7ed', Green:'#daefc9', Yellow:'#ffe447', 'Vintage cream':'#ffd479',
 }
 const light:Record<Pigment,string> = {
-  Blue:'#42cbff', Green:'#4affa6', Yellow:'#f5ff53', 'Vintage cream':'#ffb85f',
+  Blue:'#0386ff', Green:'#0fff69', Yellow:'#eaff09', 'Vintage cream':'#ff9c30',
 }
 
 export function lume(day:Pigment, night:Pigment) {
@@ -30,8 +30,8 @@ export function lume(day:Pigment, night:Pigment) {
     depthWrite:false, blending:T.AdditiveBlending,
   })
   function illuminate(strength:number) {
-    material.emissiveIntensity = 1.7*strength
-    spill.opacity = 0.32*strength
+    material.emissiveIntensity = 1.15*strength
+    spill.opacity = 0.52*strength
     spill.visible = strength > 0.001
   }
   return { material, spill, illuminate }
@@ -39,7 +39,7 @@ export function lume(day:Pigment, night:Pigment) {
 
 export function extrusion(shape:T.Shape,depth:number,bevel:number) {
   return new T.ExtrudeGeometry(shape, {
-    curveSegments:8, steps:1, depth, bevelEnabled:bevel>0, bevelSize:bevel, bevelThickness:bevel, bevelSegments:1,
+    curveSegments:28, steps:1, depth, bevelEnabled:bevel>0, bevelSize:bevel, bevelThickness:bevel, bevelSegments:1,
   })
 }
 
@@ -51,12 +51,6 @@ export function rect(w:number,h:number) {
   s.lineTo(-w/2,h/2)
   s.closePath()
   return s
-}
-
-export function ring(outerWidth:number,outerHeight:number,innerWidth:number,innerHeight:number) {
-  const shape = rect(outerWidth,outerHeight)
-  shape.holes.push(rect(innerWidth,innerHeight))
-  return shape
 }
 
 // Batch dial parts by material, preserving independent groups for the hands.
@@ -80,4 +74,34 @@ export class Parts {
     }
     this.batches.clear()
   }
+}
+
+// Diamond-cut frame. Multiple planes create alternating dark and bright
+// reflections even at a straight-on viewing angle.
+export function facetFrame(w:number,h:number,openingW:number,openingH:number,height:number) {
+  const corners = (w:number,h:number,z:number)=>[
+    [-w/2,-h/2,z*height],[w/2,-h/2,z*height],[w/2,h/2,z*height],[-w/2,h/2,z*height],
+  ]
+  const levels = [
+    corners(w-.028,h-.028,0),
+    corners(w,h,.62),
+    corners(w-.115,h-.116,.87),
+    corners(w-.248,h-.28,1),
+    corners(openingW+.08,openingH+.09,.95),
+    corners(openingW,openingH,.81),
+    corners(openingW,openingH,0),
+  ]
+  const positions:number[] = []
+  for(let i=1;i<levels.length;i++) {
+    const a=levels[i-1], b=levels[i]
+    for(let j=0;j<4;j++) {
+      const k=(j+1)%4
+      positions.push(...a[j],...a[k],...b[k],...a[j],...b[k],...b[j])
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(positions.length/3*2),2))
+  geometry.computeVertexNormals()
+  return geometry
 }

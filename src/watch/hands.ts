@@ -8,8 +8,16 @@ type Face = [number,number,number]
 
 // Fold each arm around a longitudinal ridge with a milled recess for the
 // pigment. Separate triangles preserve the contrasting polished facets.
-function polishedArm(parts:Parts, sections:Section[], metal:T.Material, paint:T.Material) {
+function polishedArm(parts:Parts, sections:Section[], metal:T.Material, paint:T.Material, edge:T.Material) {
   const body:number[] = []
+  const border = new T.Shape()
+  for(const [i,[y,w]] of sections.entries()) {
+    if (!i) border.moveTo(-w-.06,y)
+    else border.lineTo(-w-.06,y)
+  }
+  for(const [y,w] of [...sections].reverse()) border.lineTo(w+.06,y)
+  border.closePath()
+  parts.add(extrusion(border,.035,.01),edge,0,0,-.045)
   const pigment:number[] = []
   function section([y,w,l]:Section):Face[] {
     const edge = Math.min(0.055,(w-l)*0.36)
@@ -49,11 +57,11 @@ function polishedArm(parts:Parts, sections:Section[], metal:T.Material, paint:T.
 }
 
 function profiles(style:Config['hands'],L:number,isHour:boolean):Section[] {
-  const w = isHour ? 0.62 : 0.45
+  const w = isHour ? 0.67 : 0.486
   switch (style) {
     case 'Dauphine': return [
       [-1.36,0.02,0],[-0.18,w*1.22,0],[0.96,w*1.31,0],
-      [1.13,w*1.28,w*0.52],[L*0.75,w*0.41,0.045],[L*0.79,w*0.35,0],[L,0.012,0],
+      [1.13,w*1.28,w*0.58],[L*0.76,w*0.41,0.065],[L*0.79,w*0.35,0],[L,0.012,0],
     ]
     case 'Baton': return [
       [-0.86,w*0.55,0],[0,w*0.83,0],[1.04,w*0.83,0],[1.06,w*0.83,w*0.45],
@@ -87,7 +95,7 @@ export function createHands(c:Config,d:Dims,m:Materials) {
     const L = (hour ? 0.597 : 0.90)*d.dialR
     const hand = new T.Group()
     const parts = new Parts()
-    polishedArm(parts,profiles(c.hands,L,hour),metal,light.material)
+    polishedArm(parts,profiles(c.hands,L,hour),metal,light.material,m.metal(c.handMetal,'dark'))
     parts.add(new T.PlaneGeometry(hour?3.0:2.5,L*1.07),light.spill,0,L*0.48,0.24)
     if (c.hands === 'Mercedes' && hour) {
       const y = L*0.65

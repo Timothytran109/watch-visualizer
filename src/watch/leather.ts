@@ -48,11 +48,11 @@ export function leatherStrap(c:Config,d:Dims,path:CurvePath<Vector3>) {
   const grain=hideTexture()
   const leather=new MeshStandardMaterial({color:c.leather,roughness:.52,map:grain,bumpMap:grain,bumpScale:.19,vertexColors:true})
   const section=[
-    [-.5,-.70,.50],[-.5,.52,.66],[-.488,.72,.69],[-.462,.8,.88],[-.392,.8,.9],
+    [-.5,-.70,.31],[-.5,.52,.66],[-.488,.72,.69],[-.462,.8,.88],[-.392,.8,.9],
     [-.363,.96,.96],[-.32,1.24,1],[-.25,1.44,1],[-.125,1.56,1],[0,1.61,1],
     [.125,1.56,1],[.25,1.44,1],[.32,1.24,1],[.363,.96,.96],[.392,.8,.9],
-    [.462,.8,.88],[.488,.72,.69],[.5,.52,.66],[.5,-.70,.50],[.477,-.97,.65],
-    [.42,-1.02,.72],[-.42,-1.02,.72],[-.477,-.97,.65]
+    [.462,.8,.88],[.488,.72,.69],[.5,.52,.66],[.5,-.70,.31],[.477,-.97,.32],
+    [.42,-1.02,.27],[-.42,-1.02,.27],[-.477,-.97,.32]
   ]
   const pos:number[]=[],uv:number[]=[],col:number[]=[],indices:number[]=[]
   const steps=84,segments=section.length
@@ -86,8 +86,8 @@ export function leatherStrap(c:Config,d:Dims,path:CurvePath<Vector3>) {
 
   const threads=Math.floor(length/2.38)
   const thread=new MeshStandardMaterial({color:new Color(c.leather).lerp(new Color('#ffdeb2'),.45),roughness:.84})
-  const stitches=new InstancedMesh(new SphereGeometry(1,10,7).scale(.115,1.01,.13),thread,threads*2)
-  const holes=new InstancedMesh(new SphereGeometry(1,8,6).scale(.19,.19,.073),
+  const stitches=new InstancedMesh(new SphereGeometry(1,10,7).scale(.096,1.19,.126),thread,threads*2)
+  const holes=new InstancedMesh(new SphereGeometry(1,8,6).scale(.13,.14,.073),
     new MeshStandardMaterial({color:new Color(c.leather).multiplyScalar(.18),roughness:.85}),threads*2)
   for(let i=0;i<threads;i++) {
     const t=(i+.5)/threads
@@ -96,7 +96,7 @@ export function leatherStrap(c:Config,d:Dims,path:CurvePath<Vector3>) {
     for(let j=0;j<2;j++) {
       const x=(2*j-1)*width(t)*.43
       stitches.setMatrixAt(2*i+j,mat.clone().multiply(new Matrix4().makeTranslation(x,0,.84)))
-      holes.setMatrixAt(2*i+j,mat.clone().multiply(new Matrix4().makeTranslation(x,-1.04,.80)))
+      holes.setMatrixAt(2*i+j,mat.clone().multiply(new Matrix4().makeTranslation(x,-1.15,.80)))
     }
   }
   root.add(stitches,holes)
