@@ -29,6 +29,27 @@ function batch(group:T.Group) {
   for(const [mat,geos] of bins) group.add(new T.Mesh(mergeGeometries(geos),mat))
 }
 
+// Engraved decoration in local coordinates follows the oscillating weight.
+// Filter the machining lines before they become narrower than a pixel.
+function decorated(base:T.MeshStandardMaterial, circular:boolean) {
+  const material=base.clone()
+  material.customProgramCacheKey=()=>circular?'rotor-grain':'bridge-stripes'
+  material.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec2 positionOnPlate;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\npositionOnPlate = position.xy;')
+    shader.fragmentShader='varying vec2 positionOnPlate;\n'+shader.fragmentShader.replace(
+      '#include <opaque_fragment>', `
+      float coord = ${circular?'length(positionOnPlate)':'dot(positionOnPlate, vec2(.94, .342))'};
+      float stripes = ${circular?'1.0':'0.91 + 0.17 * sin(coord * 3.9) - 0.09 * cos(coord * 7.8)'};
+      float strokes = sin(coord * 42.0) * (1.0 - smoothstep(.7,3.14,fwidth(coord)*42.0));
+      float polar = atan(positionOnPlate.y,positionOnPlate.x);
+      float gleam = .78+.33*cos(polar*2.0+.5);
+      outgoingLight *= stripes*(1.+.14*strokes)*${circular?'gleam':'1.0'};
+      #include <opaque_fragment>`)
+  }
+  return material
+}
+
 function bridge(root:T.Group,mat:T.Material,shape:T.Shape,z:number,depth:number,bevel=.07) {
   const mesh = new T.Mesh(new T.ExtrudeGeometry(shape,{
     depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:1,curveSegments:24
@@ -142,7 +163,8 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   upper.bezierCurveTo(2.1,8.9,2.53,5.18,4.23,5.37)
   upper.bezierCurveTo(7.33,6.08,8.27,2.05,10.21,3.7)
   upper.closePath()
-  bridge(movement,brushed,upper,3.69,.64)
+  const striped=decorated(brushed,false)
+  bridge(movement,striped,upper,3.69,.64)
   const lower = new T.Shape()
   lower.absarc(0,0,r-.82,2.52,6.43,false)
   lower.bezierCurveTo(10.82,2.02,9.65,-1.19,8.62,-1.42)
@@ -150,9 +172,15 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   lower.bezierCurveTo(-2.18,1.49,-2.37,-1.24,-6.21,-.57)
   lower.bezierCurveTo(-10.62,.59,-10.41,4.38,-10.14,6.53)
   lower.closePath()
-  bridge(movement,satin,lower,3.69,.55)
+  bridge(movement,striped,lower,3.69,.55)
 
+  function rim(x:number,y:number,z:number,r:number,material:T.Material) {
+    const rim=new T.Mesh(new T.TorusGeometry(r,.055,6,32),material)
+    rim.position.set(x,y,z)
+    movement.add(rim)
+  }
   function screw(x:number,y:number,z:number,size=.55) {
+    rim(x,y,z+.061,size+.06,bright)
     disk(movement,dark,size+.18,z,.075,24).position.set(x,y,z)
     disk(movement,blue,size,z+.065,.13,24).position.set(x,y,z+.065)
     const slot = new T.Mesh(new T.BoxGeometry(size*1.86,.11,.01),dark)
@@ -161,12 +189,15 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     movement.add(slot)
   }
   function bearing(x:number,y:number,z:number) {
+    rim(x,y,z+.075,.715,dark)
+    rim(x,y,z+.127,.53,bright)
     disk(movement,gold,.68,z,.17,32).position.set(x,y,z)
     disk(movement,ruby,.45,z+.09,.10,24).position.set(x,y,z+.09)
     disk(movement,bright,.16,z+.15,.07,16).position.set(x,y,z+.15)
   }
   for(const [x,y,radius,count] of [[-.75,5.92,2.52,42],[3.39,3.05,2.28,39],[7.57,.99,2.15,37]]) {
     wheel(movement,brass,radius,3.69,count).position.set(x,y,3.69)
+    rim(x,y,3.92,radius*.90,gold)
     bearing(x,y,4.01)
   }
   screw(1.15,10.43,4.42)
@@ -210,7 +241,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     hole.closePath()
     shape.holes.push(hole)
   }
-  bridge(rotor,brushed,shape,5.01,.77,.115)
+  bridge(rotor,decorated(brushed,true),shape,5.01,.77,.115)
   const strip = new T.Shape()
   strip.absarc(0,0,w-.12,Math.PI+.23,tau-.23,false)
   strip.absarc(0,0,w-.48,tau-.23,Math.PI+.23,true)
@@ -226,6 +257,11 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     })
   }
   turn(rotor,bright,[[0,4.41],[1.61,4.41],[1.61,6.01],[1.44,6.16],[0,6.16]],56)
+  ring(rotor,gold,1.567,.064,6.113)
+  for(let i=0;i<8;i++){
+    const a=i*tau/8
+    disk(rotor,dark,.081,6.17,.04,12).position.set(1.33*Math.cos(a),1.33*Math.sin(a),6.17)
+  }
   disk(rotor,dark,1.2,6.17,.04,56)
   disk(rotor,gold,.83,6.24,.14,48)
   disk(rotor,blue,.51,6.34,.11,32)

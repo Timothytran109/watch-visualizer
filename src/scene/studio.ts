@@ -60,6 +60,7 @@ export class Studio {
     renderer.setAnimationLoop(this.render)
   }
   private setSize(){
+    this.rig.resize()
     this.pixelRatio=this.quality==='Ultra'?2:this.quality==='Performance'?1:Math.min(1.65,Math.max(1.35,devicePixelRatio))
     this.renderer.setPixelRatio(this.pixelRatio)
     this.renderer.setSize(Math.max(this.canvas.clientWidth,1),Math.max(this.canvas.clientHeight,1),false)

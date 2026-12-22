@@ -1,3 +1,4 @@
+import { FitGuide, NH38Reference } from './FitGuide'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import { Copy, Pencil, Trash2, Upload, Download, X, ExternalLink, ArrowRight } from 'lucide-react'
 import { type Saved, type Build, download, parseFile, toFile, total, isLink, validPrice } from '../builds'
@@ -12,7 +13,7 @@ export function Modal({title,close,children}:{title:string,close:()=>void,childr
     <div className="modalBody"><div className="modalTop"><h2>{title}</h2><Tool label="Close" action={close}><X/></Tool></div>{children}</div>
   </dialog>
 }
-export type Dialog='Save build'|'My builds'|'Build summary'|'Parts list'|'Reset design'
+export type Dialog='Wrist fit estimate'|'Save build'|'My builds'|'Build summary'|'Parts list'|'Reset design'
 interface Props {
   dialog:Dialog
   open:(d:Dialog|null)=>void
@@ -82,8 +83,10 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
     </>:dialog==='Reset design'?<>
       <p>Restore the original Champagne Classic configuration? Your saved builds will stay in this browser.</p>
       <button className="primary wide" onClick={()=>{reset();close()}}>Restore defaults</button>
-    </>:dialog==='Build summary'?<>
+    </>:dialog==='Wrist fit estimate'?<FitGuide c={c} apply={size=>{replace({...build,config:{...c,size}});close()}}/>:dialog==='Build summary'?<>
       {summary.map(([key,val])=><div className="summary" key={key}><span>{key}</span><strong>{val}</strong></div>)}
+      {c.movement==='NH38'&&<NH38Reference c={c}/>}
+      <button className="outline wide" onClick={()=>open('Wrist fit estimate')}>Compare wrist fit</button>
       <p className="note">Design preview only. Verify dial, movement spacer, stem, hands, crystal and case fit with your suppliers before ordering.</p>
       <button className="primary wide" onClick={()=>open('Parts list')}>Parts list & costs <ArrowRight/></button>{fileControls}
     </>:<form onSubmit={e=>{

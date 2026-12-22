@@ -4,6 +4,8 @@ An offline-capable 3D design studio for mechanical watch builds. The entire watc
 
 ![Studio](docs/screenshots/studio.png)
 
+[NH38](docs/screenshots/Emerald.png) · [Dial macro](docs/screenshots/Macro.png) · [Back](docs/screenshots/Back.png) · [Lume](docs/screenshots/mixed-lume.png) · [Wrist estimate](docs/screenshots/wrist.png) · [Mobile](docs/screenshots/mobile.png)
+
 ## Launch
 
 Use Node.js 26 with npm. The lockfile was generated with Node 26.14.0 and npm 12.2.3.
@@ -21,6 +23,8 @@ Open [the studio](http://127.0.0.1:5173/). Use a current WebGL 2 browser with ha
 - Open each row in Customize. Scroll the inspector for additional controls. Choose separate lume pigments and emitted colors under Lume, then use the moon icon to preview darkness.
 - Drag or touch the watch to orbit. Use the wheel, pinch or zoom buttons to inspect it. The percentage resets the camera. The view menu includes Macro, Bracelet and Back. Back hides the strap to reveal the exhibition window.
 - The bottom toolbar controls rotation, exploded view, time, PNG export and fullscreen. The camera exports a 3200-pixel long edge on a solid background. The clock starts with a still 10:10 pose. Live mode follows local time with smooth seconds. The calendar is a manual design setting.
+- In **Build summary**, choose **Compare wrist fit** to compare two case sizes at one scale. You can replace the circular estimate with your measured wrist width and enter a lug-to-lug length for the first diagram. Only the case size is applied to the build.
+- With NH38 selected, expand **NH38A dimensions & dial clearance** in Build summary. It compares a proposed dial diameter with the visible opening in this model. This check cannot confirm that a dial seats in a vendor case.
 - Build summary includes a parts list. Add your own USD amounts, shipping, tax amounts and optional web links. Applying changes updates the current design. **Save build** stores a new copy in this browser's local storage. My builds supports loading, renaming, duplicating and deleting. Use JSON to back up or move a build between browsers and origins. Camera, time and lighting are session settings. Undo and redo apply to design edits, including parts and preset changes.
 - No purchase or supplier validation happens in the app. A new preset starts with an empty parts list. Changing components in an existing build retains its manual list for you to review.
 
@@ -30,6 +34,7 @@ Open [the studio](http://127.0.0.1:5173/). Use a current WebGL 2 browser with ha
 npm test
 npm run build
 npm run test:browser
+node tests/performance.mjs
 ```
 
 The browser test uses the running development server and a local Google Chrome installation in an isolated Playwright profile. Set URL to override the server address or PW_CHANNEL to choose a different installed Chromium channel. Screenshots, an exported JSON file and the PNG appear in test-results. Run npm run preview to serve the production output from dist.

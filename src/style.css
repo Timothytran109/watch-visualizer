@@ -34,7 +34,7 @@ header{height:74px;flex:none;padding:0 clamp(22px,2.65vw,47px);border-bottom:1px
 .stage:after{inset:auto 23% 9% 24%;height:10%;background:radial-gradient(ellipse,#544d4342,transparent 66%);filter:blur(14px);transform:rotate(-3deg)}
 .stage.dark,.stage.dark .metadata{color:#efefec}
 .dark:before,.custom:before,.dark:after{opacity:0}
-canvas{position:absolute;width:100%;height:calc(100% - 66px);display:block;top:0;touch-action:none;cursor:grab}
+canvas{position:absolute;width:100%;height:100%;display:block;top:0;--frame-top:0;--frame-bottom:66;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 .problem{margin:180px 12%;text-align:center}
 .titleBlock,.stageTools{position:absolute;top:clamp(22px,3.5vh,40px)}
@@ -177,7 +177,7 @@ dialog::backdrop{background:#191b183d;backdrop-filter:blur(4px)}
   .dock svg{width:16px}
   .dock .percent{font-size:10px;min-width:31px}
   .viewButton{padding:0 3px;gap:4px}
-  canvas{height:calc(100% - 87px);top:40px}
+  canvas{--frame-top:40;--frame-bottom:47}
   aside{width:100%;min-height:0;flex:1;border:0;border-top:1px solid #e4e3de;position:relative;--pad:20px}
   .panelTitle{height:51px;padding-right:103px}
   .panelTitle h2{font-size:24px}
@@ -193,7 +193,7 @@ dialog::backdrop{background:#191b183d;backdrop-filter:blur(4px)}
   .presets,.lighting{top:62px;bottom:auto}
   .lighting{position:fixed;max-height:78dvh;top:115px;width:min(90vw,340px)}
   .full .stage,.collapsed .stage{flex:1}
-  .full canvas{height:calc(100% - 80px)}
+  .full canvas{--frame-top:33}
   .modalBody{padding:18px}
 }
 @media(max-width:370px){
@@ -206,3 +206,12 @@ dialog::backdrop{background:#191b183d;backdrop-filter:blur(4px)}
 .near .buildName svg{width:14px;height:14px;margin:0}
 .near .metadata{display:none}
 @media(min-width:1051px){.explosion{left:auto;right:22px;bottom:100px;transform:none}}
+
+.reference{margin-top:14px;padding:13px 15px;background:#f6f5f1;border-radius:8px;font-size:13px}
+.reference summary{font-weight:650;cursor:pointer}
+.comparison{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 20px}
+.comparison figure{margin:0;background:#faf9f6;overflow:hidden;border-radius:8px}
+.comparison svg{width:100%;display:block;max-height:175px}
+.comparison figcaption{text-align:center;font-size:13px;padding-bottom:14px}
+.comparison small{display:block;color:#666862;margin-top:3px}
+.measurements{display:grid;gap:16px}

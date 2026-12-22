@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw } from 'lucide-react'
-import { type Config, type Metal, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, colorName, inkFor, weekdays } from '../config'
+import { type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, colorName, inkFor, weekdays } from '../config'
 import { Choice, Swatches, Color, Toggle, Slider, Tool } from './controls'
 
 const groups=['Case & bezel','Dial','Hands','Indices','Bracelet','Crystal','Movement','Lume','Branding'] as const
@@ -18,10 +18,12 @@ const paths:Record<Group,ReactNode>={
   Branding:<path d="M4 8V4h16v4m-8-4v16m-4 0h8"/>
 }
 const alloyColors={'Steel':'#bbbec2','Yellow gold':'#e6b356','Rose gold':'#e3a182','Two-tone':'#aa977c'}
-function Alloy({label,value,onChange,dual=false}:{label:string,value:Config['caseMetal'],onChange:(value:Metal)=>void,dual?:boolean}){
+function Alloy({label,value,onChange,dual}:{label:string}&(
+  {dual:true,value:Config['caseMetal'],onChange:(value:Config['caseMetal'])=>void}|
+  {dual?:false,value:Config['handMetal'],onChange:(value:Config['handMetal'])=>void})){
   return <div className="field"><div className="label">{label}<span>{value==='Steel'?'Stainless steel':value}</span></div>
     <div className="alloys" role="group" aria-label={label}>{(dual?cases:metals).map(item=>
-      <button type="button" key={item} aria-pressed={value===item} onClick={()=>onChange(item as Metal)}><i className={item==='Two-tone'?'bicolor':''} style={{backgroundColor:alloyColors[item]}}/>{item}</button>)}</div>
+      <button type="button" key={item} aria-pressed={value===item} onClick={()=>{if(dual)onChange(item);else if(item!=='Two-tone')onChange(item)}}><i className={item==='Two-tone'?'bicolor':''} style={{backgroundColor:alloyColors[item]}}/>{item}</button>)}</div>
   </div>
 }
 

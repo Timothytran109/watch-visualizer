@@ -19,3 +19,9 @@
 - npm test passed 4 tests. npm run build passed with the Three.js bundle size warning. npm run test:browser passed twice in Google Chrome with no console warnings or errors. Validated parts, saved builds, reload, rename, duplication, history, JSON, 3200 px PNG, environments, camera views, presets, touch tap and mobile layout.
 - On an Apple M2, a Chrome requestAnimationFrame sample during automatic rotation averaged 60.0 FPS over 100 frames after 20 warmup frames at 1227 × 891 drawing buffer. This is a single local timing sample, not a device guarantee.
 - Full scope and known limitations in README.md and docs/REFERENCES.md. Keep hardware compatibility unverified. Future work in ROADMAP.md.
+
+## Final verification, 14:32 PST
+- Added NH38 reference and geometric dial overlap calculation, side-by-side wrist sizing, movement finishing and full viewport coverage under the control bar. Updated saved screenshots in docs/screenshots.
+- Final npm run build, npm test (4 passing) and npm run test:browser passed. The last browser run additionally covered wrist sizing, NH38 overlap and gap values, mixed-color lume, fullscreen and branding. The production preview loaded Emerald Open Heart without external requests or browser errors. Vite warns about the 917 kB minified JS bundle (253 kB gzip).
+- Repeated node tests/performance.mjs after the viewport change. A 1227 × 980 buffer on Apple M2 delivered 60.0 animation callbacks per second, 16.67 ms p95 interval, over 100 intervals after 20 warmup frames. The test does not measure GPU completion.
+- Dev server address is http://127.0.0.1:5173/. Use the same origin to access saved builds. No external publish or push. For the next session, start with ROADMAP.md and recheck the illustrated geometry against real part drawings.

@@ -25,6 +25,8 @@ export class CameraRig {
   private pose={...this.goal}
   moving=false
   private drag=new Map<number,{x:number,y:number}>()
+  private frameTop=0
+  private frameBottom=0
   private zoom=1
   private targetZoom=1
   private target=new T.Vector3()
@@ -61,6 +63,11 @@ export class CameraRig {
       this.setZoom(this.targetZoom*Math.exp(-e.deltaY*.0016*(e.deltaMode===1?16:1)))
     },{signal,passive:false})
   }
+  resize(){
+    const css=getComputedStyle(this.canvas)
+    this.frameTop=Number(css.getPropertyValue('--frame-top'))
+    this.frameBottom=Number(css.getPropertyValue('--frame-bottom'))
+  }
   setZoom(value:number){
     this.targetZoom=clamp(value,.55,3.8)
     this.onInput(this.targetZoom)
@@ -79,7 +86,9 @@ export class CameraRig {
     this.zoom=T.MathUtils.lerp(this.zoom,this.targetZoom,t)
     this.moving=Math.abs(this.zoom-this.targetZoom)>.0001 ||
       (Object.keys(p) as (keyof Pose)[]).some(k=>Math.abs(this.goal[k]-p[k])>.0001)
-    const aspect=this.canvas.clientWidth/this.canvas.clientHeight || 1
+    const width=Math.max(1,this.canvas.clientWidth),height=Math.max(1,this.canvas.clientHeight)
+    const safeHeight=Math.max(1,height-this.frameTop-this.frameBottom)
+    const aspect=width/safeHeight
     const frame=Math.max(1,Math.min(1.12,.78/aspect))
     const h=(p.height+explode*28)*frame/this.zoom
     const dist=h/(2*Math.tan(Math.PI/18))
@@ -88,8 +97,8 @@ export class CameraRig {
     camera.position.set(Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),Math.cos(p.yaw)*Math.cos(p.pitch)).multiplyScalar(dist).add(this.target)
     camera.lookAt(this.target)
     camera.rotateZ(-p.roll)
-    camera.aspect=aspect
-    camera.updateProjectionMatrix()
+    // Frame between the controls, but keep drawing behind them at close zoom.
+    camera.setViewOffset(width,safeHeight,0,-this.frameTop,width,height)
   }
   dispose(){this.handlers.abort()}
 }
