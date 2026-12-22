@@ -1,0 +1,92 @@
+import * as T from 'three'
+
+export const views = ['Perspective','Front','Side','Back','Macro','Bracelet'] as const
+export type View = typeof views[number]
+interface Pose {
+  yaw:number
+  pitch:number
+  roll:number
+  y:number
+  z:number
+  height:number
+}
+const poses:Record<View,Pose>={
+  Perspective:{yaw:.39,pitch:-.26,roll:-.22,y:0,z:-12,height:78},
+  Front:{yaw:0,pitch:0,roll:0,y:0,z:0,height:74},
+  Side:{yaw:1.55,pitch:-.07,roll:0,y:0,z:-22,height:81},
+  Back:{yaw:Math.PI,pitch:.05,roll:0,y:0,z:-4,height:55},
+  Macro:{yaw:.06,pitch:-.14,roll:0,y:0,z:0,height:33},
+  Bracelet:{yaw:.68,pitch:-.72,roll:-.3,y:-23,z:-7,height:33}
+}
+const clamp=T.MathUtils.clamp
+export class CameraRig {
+  camera=new T.PerspectiveCamera(20,1,.4,600)
+  private goal={...poses.Perspective}
+  private pose={...this.goal}
+  private drag=new Map<number,{x:number,y:number}>()
+  private zoom=1
+  private targetZoom=1
+  private target=new T.Vector3()
+  private canvas:HTMLCanvasElement
+  private onInput:(zoom:number)=>void
+  private handlers=new AbortController()
+  constructor(canvas:HTMLCanvasElement,onInput:(zoom:number)=>void){
+    this.canvas=canvas
+    this.onInput=onInput
+    const {signal}=this.handlers
+    canvas.addEventListener('pointerdown',e=>{
+      canvas.setPointerCapture(e.pointerId)
+      this.drag.set(e.pointerId,{x:e.clientX,y:e.clientY})
+    },{signal})
+    canvas.addEventListener('pointermove',e=>{
+      const prev=this.drag.get(e.pointerId)
+      if(!prev)return
+      const next={x:e.clientX,y:e.clientY}
+      const other=[...this.drag].find(([id])=>id!==e.pointerId)?.[1]
+      if(other){
+        const dist=(p:typeof next)=>Math.hypot(p.x-other.x,p.y-other.y)
+        this.setZoom(this.targetZoom*dist(next)/Math.max(1,dist(prev)))
+      }else{
+        const scale=4/Math.min(canvas.clientWidth,canvas.clientHeight)
+        this.goal.yaw-=(next.x-prev.x)*scale
+        this.goal.pitch=clamp(this.goal.pitch+(next.y-prev.y)*scale,-1.48,1.48)
+        this.onInput(this.targetZoom)
+      }
+      this.drag.set(e.pointerId,next)
+    },{signal})
+    canvas.addEventListener('lostpointercapture',e=>this.drag.delete(e.pointerId),{signal})
+    canvas.addEventListener('wheel',e=>{
+      e.preventDefault()
+      this.setZoom(this.targetZoom*Math.exp(-e.deltaY*.0016*(e.deltaMode===1?16:1)))
+    },{signal,passive:false})
+  }
+  setZoom(value:number){
+    this.targetZoom=clamp(value,.55,3.8)
+    this.onInput(this.targetZoom)
+  }
+  go(view:View){
+    this.goal={...poses[view]}
+    // Build from the nearest equivalent azimuth so a reset never unwinds several turns.
+    this.goal.yaw+=Math.round((this.pose.yaw-this.goal.yaw)/(2*Math.PI))*2*Math.PI
+    this.setZoom(1)
+  }
+  update(dt:number,auto:boolean,explode:number){
+    if(auto)this.goal.yaw+=dt*.29
+    const p=this.pose
+    const t=1-Math.exp(-dt*(this.drag.size?26:8))
+    for(const k of Object.keys(p) as (keyof Pose)[]) p[k]=T.MathUtils.lerp(p[k],this.goal[k],t)
+    this.zoom=T.MathUtils.lerp(this.zoom,this.targetZoom,t)
+    const aspect=this.canvas.clientWidth/this.canvas.clientHeight || 1
+    const frame=Math.max(1,Math.min(1.12,.78/aspect))
+    const h=(p.height+explode*28)*frame/this.zoom
+    const dist=h/(2*Math.tan(Math.PI/18))
+    const camera=this.camera
+    this.target.set(0,p.y,p.z)
+    camera.position.set(Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),Math.cos(p.yaw)*Math.cos(p.pitch)).multiplyScalar(dist).add(this.target)
+    camera.lookAt(this.target)
+    camera.rotateZ(-p.roll)
+    camera.aspect=aspect
+    camera.updateProjectionMatrix()
+  }
+  dispose(){this.handlers.abort()}
+}

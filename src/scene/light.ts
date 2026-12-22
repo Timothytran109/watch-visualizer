@@ -1,0 +1,115 @@
+import * as T from 'three'
+
+export const environments = ['Studio','Daylight','Overcast','Warm indoor','Golden hour','Dark studio','Darkness'] as const
+export type Environment=typeof environments[number]
+export interface LightOptions {
+  environment:Environment
+  intensity:number
+  exposure:number
+  angle:number
+  rotation:number
+  background:string
+}
+export const defaultLight:LightOptions={environment:'Studio',intensity:1,exposure:1,angle:135,rotation:0,background:''}
+
+const presets = {
+  // Ambient reflections, key strength, key temperature, fill temperature, night fraction, backdrop
+  Studio:[.93,1.02,0xfff8ed,0xecf3ff,0,'#e9e8e4'],
+  Daylight:[1.2,1.7,0xfff8ed,0xc4dcff,0,'#e0e6eb'],
+  Overcast:[1.1,.27,0xddecff,0xdbedff,0,'#d2d6d8'],
+  'Warm indoor':[.62,1.42,0xffbf83,0xffd9a1,.06,'#d6c5b0'],
+  'Golden hour':[.69,2.1,0xffa253,0xffbc84,.06,'#cfad8a'],
+  'Dark studio':[.21,.55,0xcfdffe,0x889ade,.64,'#25292f'],
+  Darkness:[0,0,0x000000,0x000000,1,'#050709']
+} as const
+export const backdrop=(e:Environment)=>presets[e][5]
+
+// Linear radiance, in an equirectangular image. The gridded strip lights,
+// black flags and large graduated scrims are reflected in machined edges.
+function studioMap(){
+  const W=1024,H=512,data=new Uint16Array(W*H*4)
+  const half=T.DataUtils.toHalfFloat
+  for(let j=0;j<H;j++){
+    const lat=(j+.5)/H*Math.PI-Math.PI/2
+    const y=Math.sin(lat), radius=Math.cos(lat)
+    for(let i=0;i<W;i++){
+      const a=((i+.5)/W-.5)*2*Math.PI
+      const x=Math.cos(a)*radius,z=Math.sin(a)*radius
+      const u=x+.23*y,v=y-.23*x
+      let power=.018+.12*(y+1)**2
+      // Bright sources in front and on the rim, black cards between.
+      if(z>0){
+        power=.03+.44*(v+.45)**2
+        if(u<-.32&&u>-.86&&v>-.83&&v<.95)power=1.3+4.2*(u+.86)
+        if(u>.28&&u<.82&&v>-.72&&v<.92)power=.32+2.1*(.82-u)+.9*v
+        if(v>.50&&v<.88)power=2.4+3*(.88-v)
+        if(u>-.19&&u<.17&&v>-.42&&v<.52)power=.095+.56*(v+.42)
+        if(v<-.58&&v>-.84)power=.46+(v+.84)*3.8
+        if(u>.88||u<-.94)power=.012
+        if(u>.075&&u<.135&&v>.21)power=3
+      } else {
+        if(Math.abs(u)>.35&&Math.abs(u)<.69)power=.55+1.7*(v+1)
+        if(v>-.7&&v<.08)power=.027
+        if(v<-.66)power=.42+1.6*(1.+v)
+        if(v>.7)power=2.7
+      }
+      if(Math.abs(z)<.095)power=.022
+      if(Math.abs(z+.26)<.052)power=4.7
+      if(Math.abs(v-.955)<.032)power=5.1
+      const k=(i+j*W)*4
+      data[k]=half(Math.max(.01,power)*(1-.04*x))
+      data[k+1]=half(Math.max(.01,power))
+      data[k+2]=half(Math.max(.01,power)*(1+.045*x))
+      data[k+3]=half(1)
+    }
+  }
+  const texture = new T.DataTexture(data,W,H,T.RGBAFormat,T.HalfFloatType)
+  texture.mapping=T.EquirectangularReflectionMapping
+  texture.needsUpdate=true
+  return texture
+}
+
+export class StudioLight {
+  key=new T.DirectionalLight()
+  fill=new T.DirectionalLight()
+  private target:T.WebGLRenderTarget
+  private scene:T.Scene
+  night=0
+  private intensity=1
+  private keyPower=1
+  constructor(renderer:T.WebGLRenderer,scene:T.Scene){
+    this.scene=scene
+    const map=studioMap()
+    const pmrem=new T.PMREMGenerator(renderer)
+    this.target=pmrem.fromEquirectangular(map)
+    pmrem.dispose()
+    map.dispose()
+    scene.environment=this.target.texture
+    this.key.castShadow=true
+    this.key.shadow.mapSize.set(2048,2048)
+    Object.assign(this.key.shadow.camera,{left:-37,right:37,bottom:-37,top:37,near:5,far:200})
+    this.key.shadow.normalBias=.018
+    this.key.shadow.bias=-.00009
+    this.key.shadow.radius=2
+    this.fill.position.set(35,-30,-28)
+    scene.add(this.key,this.fill)
+  }
+  update(o:LightOptions,t:number){
+    const [env,key,color,fill,darkness]=presets[o.environment]
+    const a=o.angle*Math.PI/180
+    this.key.position.set(Math.cos(a)*70,Math.sin(a)*70,83)
+    this.scene.environmentRotation.y=o.rotation*Math.PI/180
+    this.intensity=T.MathUtils.lerp(this.intensity,env*o.intensity,t)
+    this.keyPower=T.MathUtils.lerp(this.keyPower,key,t)
+    this.night=T.MathUtils.lerp(this.night,darkness,t)
+    this.key.intensity=this.keyPower
+    this.key.color.setHex(color)
+    this.fill.color.setHex(fill)
+    this.fill.intensity=.42*this.keyPower
+    this.scene.environmentIntensity=this.intensity
+  }
+  dispose(){
+    this.key.shadow.dispose()
+    this.target.dispose()
+  }
+}

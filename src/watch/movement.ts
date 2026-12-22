@@ -1,0 +1,237 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { Config } from '../config'
+import type { Dims, Materials } from './shared'
+import { disk, knurl, printRing, ring, tau, turn } from './caseHelpers'
+import { sapphire } from './crystal'
+
+// This is an original illustrative calibre, not a dimensional movement model.
+// Components are built from the rear, with positive local Z pointing out of the back.
+function rearGroup() {
+  const group = new T.Group()
+  group.rotation.y = Math.PI
+  return group
+}
+
+// Batch fixed hardware by finish. Leave the oscillating parts as separate assemblies.
+function batch(group:T.Group) {
+  const bins = new Map<T.Material,T.BufferGeometry[]>()
+  for (const mesh of [...group.children]) {
+    if (!(mesh instanceof T.Mesh) || mesh.material.transparent) continue
+    const geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+    mesh.updateMatrix()
+    geo.applyMatrix4(mesh.matrix)
+    const bin = bins.get(mesh.material) ?? []
+    bin.push(geo)
+    bins.set(mesh.material,bin)
+    group.remove(mesh)
+  }
+  for(const [mat,geos] of bins) group.add(new T.Mesh(mergeGeometries(geos),mat))
+}
+
+function bridge(root:T.Group,mat:T.Material,shape:T.Shape,z:number,depth:number,bevel=.07) {
+  const mesh = new T.Mesh(new T.ExtrudeGeometry(shape,{
+    depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:1,curveSegments:24
+  }),mat)
+  mesh.position.z = z
+  root.add(mesh)
+  return mesh
+}
+
+function wheel(root:T.Group,mat:T.Material,r:number,z:number,n:number) {
+  // Brass wheel with teeth and five open spokes.
+  const shape = new T.Shape()
+  for(let j=0; j<n; j++) {
+    for(const [s,t] of [[0,0],[.17,.18],[.48,.18],[.66,0]]) {
+      const a = tau*(s+j)/n
+      const x = (r+t)*Math.cos(a), y=(r+t)*Math.sin(a)
+      if(j+s===0) shape.moveTo(x,y)
+      else shape.lineTo(x,y)
+    }
+  }
+  shape.closePath()
+  for(let j=0;j<5;j++) {
+    const start = (j+.04)*tau/5, end = (j+.96)*tau/5
+    const hole = new T.Path()
+    hole.absarc(0,0,r*.84,start,end,false)
+    hole.absarc(0,0,r*.24,end-.14,start+.14,true)
+    hole.closePath()
+    shape.holes.push(hole)
+  }
+  const mesh = new T.Mesh(new T.ExtrudeGeometry(shape,{
+    depth:.22,bevelEnabled:false,curveSegments:5
+  }),mat)
+  mesh.position.z = z
+  root.add(mesh)
+  return mesh
+}
+
+function arcedText(ctx:CanvasRenderingContext2D,text:string,r:number,angle:number,spacing:number,reverse=false) {
+  ctx.save()
+  ctx.rotate(angle-(text.length-1)*spacing*.5)
+  for (const ch of text) {
+    ctx.save()
+    ctx.translate(0,-r)
+    if(reverse) ctx.rotate(Math.PI)
+    ctx.fillText(ch,0,0)
+    ctx.restore()
+    ctx.rotate(spacing)
+  }
+  ctx.restore()
+}
+
+function caseback(c:Config,d:Dims,m:Materials) {
+  const back = rearGroup()
+  const metal = c.caseMetal==='Two-tone' ? 'Steel' : c.caseMetal
+  const edge = m.metal(metal)
+  const dark = m.metal(metal,'dark')
+  const r = d.r-1.65, a = d.dialR-1.31
+  ring(back,dark,r-.43,.105,5.083)
+  turn(back,edge,[
+    [a+.06,5.12],[r-.18,5.12],[r+.02,5.32],[r+.02,5.69],
+    [r-.57,6.27],[r-.57,6.9],[r-1,7.36],[r-1.32,7.64],
+    [a+.42,7.64],[a+.16,7.56],[a,7.41],[a,6.71],[a+.06,5.12]
+  ])
+  knurl(back,edge,108,[
+    [r-.39,6,0,0],[r-.41,6.18,.18,0],[r-.41,6.9,.18,-.04],[r-.73,7.12,0,0]
+  ],.075)
+  turn(back,m.metal(metal,'brushed'),[
+    [r-1.3,7.62],[r-1.4,7.71],[a+.51,7.71],[a+.38,7.62]
+  ])
+  const inner = a+.5, outer = r-1.4
+  printRing(back,outer,inner,7.718,ctx=>{
+    ctx.fillStyle = '#191716'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.font = '600 1px Arial'
+    arcedText(ctx,'S A P P H I R E   •   C R Y S T A L',(inner+outer)/2,0,.049)
+    arcedText(ctx,'A U T O M A T I C   •   M E C H A N I C A L',(inner+outer)/2,Math.PI,-.049,true)
+    for(const dir of [-1,1]) {
+      ctx.beginPath()
+      ctx.arc(dir*(inner+outer)/2,0,.23,0,tau)
+      ctx.fill()
+    }
+  })
+  ring(back,dark,a,.055,7.38)
+  turn(back,sapphire(),[[0,6.7],[a,6.7],[a,7.26],[a-.1,7.36],[0,7.36]]).renderOrder=5
+  return back
+}
+
+export function createMovement(c:Config,d:Dims,m:Materials) {
+  const movement = rearGroup()
+  const rotor = rearGroup()
+  const balance = new T.Group()
+  const back = caseback(c,d,m)
+  const r = d.dialR-.11
+  const bright = m.metal('Steel')
+  const satin = m.metal('Steel','satin')
+  const brushed = m.metal('Steel','brushed')
+  const dark = m.metal('Steel','dark')
+  const brass = m.metal('Yellow gold','satin')
+  const gold = m.metal('Yellow gold')
+  const blue = new T.MeshStandardMaterial({color:0x1d3957,roughness:.3,metalness:.83})
+  const ruby = new T.MeshStandardMaterial({color:0xa30935,roughness:.22,metalness:.34})
+
+  turn(movement,satin,[[0,.96],[r-.08,.96],[r,1.18],[r,3.38],[r-.18,3.55],[0,3.55]])
+  disk(movement,dark,r-.55,3.56,.06,112)
+  ring(movement,bright,r-.41,.07,3.55)
+  // The power train is exposed between two sculpted bridges.
+  const upper = new T.Shape()
+  upper.absarc(0,0,r-.77,.34,1.92,false)
+  upper.quadraticCurveTo(-2.95,9.47,-.44,9.2)
+  upper.bezierCurveTo(2.1,8.9,2.53,5.18,4.23,5.37)
+  upper.bezierCurveTo(7.33,6.08,8.27,2.05,10.21,3.7)
+  upper.closePath()
+  bridge(movement,brushed,upper,3.69,.64)
+  const lower = new T.Shape()
+  lower.absarc(0,0,r-.82,2.52,6.43,false)
+  lower.bezierCurveTo(10.82,2.02,9.65,-1.19,8.62,-1.42)
+  lower.bezierCurveTo(4.2,-2.7,1.6,.6,0,1.02)
+  lower.bezierCurveTo(-2.18,1.49,-2.37,-1.24,-6.21,-.57)
+  lower.bezierCurveTo(-10.62,.59,-10.41,4.38,-10.14,6.53)
+  lower.closePath()
+  bridge(movement,satin,lower,3.69,.55)
+
+  function screw(x:number,y:number,z:number,size=.55) {
+    disk(movement,dark,size+.18,z,.075,24).position.set(x,y,z)
+    disk(movement,blue,size,z+.065,.13,24).position.set(x,y,z+.065)
+    const slot = new T.Mesh(new T.BoxGeometry(size*1.86,.11,.01),dark)
+    slot.position.set(x,y,z+.133)
+    slot.rotation.z = 2*x+y
+    movement.add(slot)
+  }
+  function bearing(x:number,y:number,z:number) {
+    disk(movement,gold,.68,z,.17,32).position.set(x,y,z)
+    disk(movement,ruby,.45,z+.09,.10,24).position.set(x,y,z+.09)
+    disk(movement,bright,.16,z+.15,.07,16).position.set(x,y,z+.15)
+  }
+  for(const [x,y,radius,count] of [[-.75,5.92,2.52,42],[3.39,3.05,2.28,39],[7.57,.99,2.15,37]]) {
+    wheel(movement,brass,radius,3.69,count).position.set(x,y,3.69)
+    bearing(x,y,4.01)
+  }
+  screw(1.15,10.43,4.42)
+  screw(9.34,5.8,4.42)
+  screw(-10.43,-1.99,4.32)
+  screw(-4.29,-9.23,4.32)
+  screw(7.75,-6.38,4.32)
+  bearing(5.2,7.49,4.43)
+  bearing(-3.08,-3.38,4.33)
+  bearing(3.76,-3.56,4.33)
+
+  balance.position.set(-6.86,4.69,0)
+  movement.add(balance)
+  turn(balance,gold,[[3.16,3.86],[3.53,3.86],[3.53,4.13],[3.16,4.13],[3.16,3.86]],64)
+  for(let j=0;j<3;j++) {
+    const a = tau*j/3
+    const stem = new T.Mesh(new T.BoxGeometry(3.34,.22,.17),brass)
+    stem.position.set(1.66*Math.cos(a),1.66*Math.sin(a),3.96)
+    stem.rotation.z = a
+    balance.add(stem)
+  }
+  const spring = Array.from({length:154},(_,i)=>{
+    const a = i*.27,radius=.37+.014*i
+    return new T.Vector3(Math.cos(a)*radius,Math.sin(a)*radius,4.15)
+  })
+  balance.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(spring),180,.038,4),blue))
+  bearing(balance.position.x,balance.position.y,4.27)
+
+  // Oscillating half-weight with a pierced, bevelled hub.
+  const w = r-.72
+  const shape = new T.Shape()
+  shape.absarc(0,0,w,Math.PI+.19,tau-.19,false)
+  shape.lineTo(2.1,.93)
+  shape.absarc(0,0,2.3,.42,Math.PI-.42,false)
+  shape.closePath()
+  for (let j=0;j<2;j++) {
+    const hole = new T.Path()
+    const start = Math.PI+.32+j*1.35, end = start+1.16
+    hole.absarc(0,0,w-3.08,start,end,false)
+    hole.absarc(0,0,3,end-.11,start+.11,true)
+    hole.closePath()
+    shape.holes.push(hole)
+  }
+  bridge(rotor,brushed,shape,5.01,.77,.115)
+  const strip = new T.Shape()
+  strip.absarc(0,0,w-.12,Math.PI+.23,tau-.23,false)
+  strip.absarc(0,0,w-.48,tau-.23,Math.PI+.23,true)
+  strip.closePath()
+  bridge(rotor,gold,strip,5.89,.11,.02)
+  if(c.branding && c.brand.trim()) {
+    printRing(rotor,w-.62,w-2.9,5.907,ctx=>{
+      ctx.fillStyle = '#17130c'
+      ctx.textBaseline = 'middle'
+      ctx.textAlign = 'center'
+      ctx.font = 'bold 1.45px Georgia'
+      arcedText(ctx,c.brand.toUpperCase(),w-1.72,Math.PI,-Math.min(.151,2.3/c.brand.length),true)
+    })
+  }
+  turn(rotor,bright,[[0,4.41],[1.61,4.41],[1.61,6.01],[1.44,6.16],[0,6.16]],56)
+  disk(rotor,dark,1.2,6.17,.04,56)
+  disk(rotor,gold,.83,6.24,.14,48)
+  disk(rotor,blue,.51,6.34,.11,32)
+  for(const group of [movement,balance,rotor]) batch(group)
+  return {movement,rotor,back,animate:(elapsed:number)=>{
+    balance.rotation.z = Math.sin(elapsed*tau*3)*2.32
+    rotor.rotation.z = .48*Math.sin(elapsed*.67)+.22*Math.sin(elapsed*1.71)
+  }}
+}

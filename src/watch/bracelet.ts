@@ -1,0 +1,150 @@
+import {
+  CubicBezierCurve3, CurvePath, CylinderGeometry, Group, InstancedMesh,
+  Matrix4, Mesh, Vector3, type Material, type BufferGeometry
+} from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { Config } from '../config'
+import type { Dims, Materials, Assembly } from './shared'
+import { fittedEnd, linkProfile } from './links'
+import { leatherStrap } from './leather'
+
+const yz=(y:number,z:number)=>new Vector3(0,y,z)
+
+// Close both halves around an elliptical wrist. Sample by arc length rather
+// than spline parameter to keep hinge pitches even through the tightest turn.
+function wristPath(d:Dims,leather:boolean) {
+  const path=new CurvePath<Vector3>()
+  const start=leather ? yz(d.pinY,d.pinZ) : yz(d.lugY,-2.94)
+  const side=Math.max(34.3,d.lugY+11.3)
+  const bend=yz(side,-24.5)
+  path.add(new CubicBezierCurve3(start,yz(start.y+8,-5.34),yz(side,-10.5),bend))
+  path.add(new CubicBezierCurve3(bend,yz(side,-40),yz(26.5,-47),yz(10.5,-48)))
+  return path
+}
+
+function batch(parent:Group,geometry:BufferGeometry,material:Material,poses:Matrix4[],name:string) {
+  const mesh=new InstancedMesh(geometry,material,poses.length)
+  mesh.name=name
+  poses.forEach((pose,i)=>mesh.setMatrixAt(i,pose))
+  mesh.castShadow=mesh.receiveShadow=true
+  parent.add(mesh)
+}
+
+function steelLinks(c:Config,d:Dims,m:Materials,path:CurvePath<Vector3>) {
+  const half=new Group()
+  const jubilee=c.bracelet==='Jubilee'
+  const length=path.getLength()
+  const rows=Math.round(length/(jubilee ? 3.42 : 5.78))
+  const pitch=length/rows
+  const rails=jubilee ? [-.5,-.255,-.085,.085,.255,.5] : [-.5,-.22,.22,.5]
+  const brushed=m.metal(c.outerMetal,'brushed').clone()
+  const polished=m.metal(c.centerMetal,'polished').clone()
+  brushed.vertexColors=polished.vertexColors=true
+  brushed.roughness=.285
+  brushed.color.multiplyScalar(.79)
+  const columns=[brushed,polished]
+  const links:Matrix4[][]=[[],[]]
+  const ends:BufferGeometry[][]=[[],[]]
+  const pinPoses:Matrix4[]=[],slots:Matrix4[]=[], caps:Matrix4[]=[]
+  const nominalWidth=d.lugWidth-.10
+  const outerWidth=nominalWidth*(rails[1]-rails[0])-.07
+  const centerWidth=nominalWidth*(rails[2]-rails[1])-.07
+  const widths=[outerWidth,centerWidth]
+  const shapes=[
+    linkProfile(outerWidth,pitch-.105,3.10,false),
+    linkProfile(centerWidth,pitch-.09,jubilee ? 3.38 : 3.23,jubilee)
+  ]
+  for(let lane=0;lane<rails.length-1;lane++) {
+    const outer=lane===0 || lane===rails.length-2
+    const type=outer ? 0 : 1
+    const offset=lane%2===1 ? 0 : .5
+    const left=rails[lane],right=rails[lane+1]
+    ends[type].push(fittedEnd(d,left*nominalWidth+.035,right*nominalWidth-.035,(.5-offset)*pitch,!outer))
+    for(let row=0;row<rows+(offset===0 ? 1 : 0);row++) {
+      // A half-length insert seats the staggered columns inside the clasp.
+      const terminal=row===rows
+      const t=terminal ? 1-.25/rows : (row+offset)/rows
+      const point=path.getPoint(t)
+      const tan=path.getTangent(t)
+      const width=nominalWidth-4*(1-(1-Math.min(1,t*1.5))**2)
+      const x=(left+right)/2*width
+      const pose=new Matrix4().makeRotationX(Math.atan2(tan.z,tan.y)).setPosition(point)
+      const body=pose.clone().multiply(new Matrix4().makeTranslation(x,0,outer?0:.06))
+      body.scale(new Vector3(((right-left)*width-.07)/widths[type],terminal ? .5 : 1,1))
+      links[type].push(body)
+
+      if(outer) {
+        const side=Math.sign(x)
+        const hardware=pose.clone().multiply(new Matrix4().makeTranslation(side*width/2,-pitch*.20,0))
+        caps.push(hardware)
+        slots.push(hardware.clone().multiply(new Matrix4().makeTranslation(side*.031,0,0))
+          .multiply(new Matrix4().makeRotationX(row*2.4)))
+        if(side===1) {
+          // Staggered columns share an axle on either side of the joint.
+          for(const hinge of [-1,1]) {
+            const axle=pose.clone().multiply(new Matrix4().makeTranslation(0,hinge*pitch*.20,0))
+            pinPoses.push(axle.scale(new Vector3(width-.15,1,1)))
+          }
+        }
+      }
+    }
+  }
+
+  for(let type=0;type<2;type++) {
+    batch(half,shapes[type],columns[type],links[type],type ? 'Polished center links' : 'Brushed outer links')
+    const end=new Mesh(mergeGeometries(ends[type]),columns[type])
+    end.name='Fitted end link'
+    end.castShadow=end.receiveShadow=true
+    half.add(end)
+  }
+  batch(half,new CylinderGeometry(.45,.45,1,10).rotateZ(Math.PI/2),m.metal(c.outerMetal,'dark'),pinPoses,'Hinge pins')
+  batch(half,new CylinderGeometry(.43,.43,.055,18).rotateZ(Math.PI/2),m.metal(c.outerMetal,'polished'),caps,'Pin heads')
+  batch(half,new RoundedBoxGeometry(.01,.75,.105,1,.005),m.metal(c.outerMetal,'dark'),slots,'Screw slots')
+  return half
+}
+
+function clasp(c:Config,d:Dims,m:Materials) {
+  const root=new Group()
+  root.name='Folding clasp'
+  const width=d.lugWidth-3.35
+  const brushed=m.metal(c.outerMetal,'brushed'),bright=m.metal(c.outerMetal,'polished')
+  const detail=m.metal(c.centerMetal,'polished')
+  const part=(w:number,h:number,t:number,x:number,y:number,z:number,r:number,material:Material)=>{
+    const plate=new Mesh(new RoundedBoxGeometry(w,h,t,3,r),material)
+    plate.position.set(x,y,z)
+    plate.castShadow=plate.receiveShadow=true
+    root.add(plate)
+    return plate
+  }
+  part(width-1.2,23,2.1,0,0,-47.6,.72,bright)
+  part(width,21.6,1.62,0,0,-49.12,.48,brushed)
+  part(width+.12,4.5,1.2,0,-8.8,-49.83,.43,detail)
+  for(const sign of [-1,1]) {
+    part(.62,20,2.76,sign*(width/2-.29),0,-48.2,.26,bright)
+    part(1.37,4.28,1.54,sign*(width/2),.7,-47.55,.32,brushed)
+    part(.54,4.9,.34,sign*1.13,.35,-50,.12,detail).rotation.z=-sign*.50
+    part(.39,2.34,.34,sign*.54,1.54,-50,.10,detail).rotation.z=-sign*.50
+  }
+  return root
+}
+
+export function createBracelet(c:Config,d:Dims,m:Materials):Assembly {
+  const root=new Group()
+  root.name=c.bracelet
+  const isLeather=c.bracelet==='Leather'
+  const path=wristPath(d,isLeather)
+  const top=isLeather ? leatherStrap(c,d,path) : steelLinks(c,d,m,path)
+  const bottom=top.clone()
+  bottom.rotation.z=Math.PI
+  const buckle=clasp(c,d,m)
+  root.add(top,bottom,buckle)
+  return {
+    root,
+    update(_seconds,_night,explode) {
+      top.position.y=explode*13
+      bottom.position.y=-explode*13
+      buckle.position.z=-explode*10
+    }
+  }
+}

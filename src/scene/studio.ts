@@ -1,0 +1,150 @@
+import * as T from 'three'
+import { createCase } from '../watch/case'
+import { createDial } from '../watch/dial'
+import { createBracelet } from '../watch/bracelet'
+import { dimensions, type Assembly } from '../watch/shared'
+import { CameraRig, type View } from './camera'
+import { StudioLight, defaultLight, type LightOptions } from './light'
+import { disposeTree, metals } from './materials'
+import type { Config } from '../config'
+
+export const qualities=['Performance','Balanced','Ultra'] as const
+export type Quality=typeof qualities[number]
+export interface Session {
+  light: LightOptions
+  view: View
+  auto:boolean
+  explode:number
+  time:string
+  live:boolean
+  quality:Quality
+}
+export const newSession:Session={light:defaultLight,view:'Perspective',auto:false,explode:0,time:'10:10',live:false,quality:'Balanced'}
+
+const components = [
+  { build:createCase, keys:['size','caseMetal','bezel','bezelMetal','crystal','magnifier','movement'] },
+  { build:createBracelet, keys:['size','bracelet','outerMetal','centerMetal','leather'] },
+  { build:createDial, keys:['size','movement','openHeart','dial','finish','hands','handMetal','secondColor','indices','indexMetal','handPigment','handGlow','indexPigment','indexGlow','lume','branding','brand','secondary','ink','date','weekday'] }
+] satisfies {build:typeof createCase, keys:(keyof Config)[]}[]
+
+export class Studio {
+  readonly renderer:T.WebGLRenderer
+  readonly rig:CameraRig
+  private scene=new T.Scene()
+  private lights:StudioLight
+  private lastConfig?:Config
+  private assemblies:Assembly[]=[]
+  private canvas:HTMLCanvasElement
+  private resize:ResizeObserver
+  private session=newSession
+  private lastFrame=performance.now()
+  private explode=0
+  private previousTime=-1
+  private fixedSeconds=0
+  private elapsed=0
+  private invalid=true
+  private quality:Quality='Balanced'
+  private pixelRatio=1
+  constructor(canvas:HTMLCanvasElement,zoom:(n:number)=>void){
+    this.canvas=canvas
+    const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
+    renderer.toneMapping=T.ACESFilmicToneMapping
+    renderer.shadowMap.enabled=true
+    renderer.shadowMap.type=T.PCFShadowMap
+    this.rig=new CameraRig(canvas,zoom)
+    this.lights=new StudioLight(renderer,this.scene)
+    this.resize=new ResizeObserver(()=>this.setSize())
+    this.resize.observe(canvas)
+    this.setSize()
+    renderer.setAnimationLoop(this.render)
+  }
+  private setSize(){
+    this.pixelRatio=this.quality==='Ultra'?2:this.quality==='Performance'?1:Math.min(1.65,Math.max(1.35,devicePixelRatio))
+    this.renderer.setPixelRatio(this.pixelRatio)
+    this.renderer.setSize(Math.max(this.canvas.clientWidth,1),Math.max(this.canvas.clientHeight,1),false)
+    this.invalid=true
+  }
+  configure(config:Config){
+    const prev=this.lastConfig
+    components.forEach(({build,keys},i)=>{
+      if(prev && keys.every(k=>prev[k]===config[k]))return
+      const assembly=build(config,dimensions(config),metals())
+      if(this.assemblies[i])disposeTree(this.assemblies[i].root)
+      this.assemblies[i]=assembly
+      assembly.root.traverse(obj=>{
+        if(!(obj instanceof T.Mesh))return
+        const mat=Array.isArray(obj.material)?obj.material[0]:obj.material
+        if(mat.transparent || mat.transmission>0 || mat.isMeshBasicMaterial) return
+        obj.castShadow=true
+        obj.receiveShadow=true
+      })
+      this.scene.add(assembly.root)
+    })
+    this.lastConfig=config
+    this.invalid=true
+  }
+  settings(s:Session){
+    if(s.quality!==this.quality){
+      this.quality=s.quality
+      this.setSize()
+    }
+    if(s.time!==this.session.time||this.previousTime<0){
+      const [h,m]=s.time.split(':').map(Number)
+      this.fixedSeconds=h*3600+m*60+32
+      this.previousTime=this.fixedSeconds
+    }
+    if(s.light.angle!==this.session.light.angle)this.invalid=true
+    this.session=s
+  }
+  private render=()=>{
+    const now=performance.now()
+    const dt=Math.min(.12,(now-this.lastFrame)*.001)
+    this.lastFrame=now
+    this.elapsed+=dt
+    const s=this.session
+    const t=1-Math.exp(-dt*6)
+    this.lights.update(s.light,t)
+    this.renderer.toneMappingExposure=s.light.exposure
+    const date=new Date()
+    const seconds=s.live?date.getHours()*3600+date.getMinutes()*60+date.getSeconds()+date.getMilliseconds()/1000:this.fixedSeconds
+    const animating=Math.abs(s.explode-this.explode)>.0001
+    this.explode=animating?T.MathUtils.lerp(this.explode,s.explode,t):s.explode
+    this.rig.update(dt,s.auto,this.explode)
+    this.assemblies.forEach((part,i)=>{
+      part.root.visible=i!==1||s.view!=='Back'
+      part.update?.(seconds,this.lights.night,this.explode,this.elapsed)
+    })
+    this.renderer.shadowMap.autoUpdate=false
+    this.renderer.shadowMap.needsUpdate=this.invalid||animating||s.live||this.previousTime!==seconds
+    this.invalid=false
+    this.previousTime=seconds
+    this.renderer.render(this.scene,this.rig.camera)
+  }
+  async snapshot(background:string,side=3200){
+    const {canvas,renderer}=this
+    const scale=side/Math.max(canvas.clientWidth,canvas.clientHeight)
+    const out=document.createElement('canvas')
+    const ctx=out.getContext('2d')!
+    try{
+      renderer.setPixelRatio(scale)
+      out.width=canvas.width
+      out.height=canvas.height
+      this.render()
+      ctx.fillStyle=background
+      ctx.fillRect(0,0,out.width,out.height)
+      ctx.drawImage(canvas,0,0)
+    } finally{
+      renderer.setPixelRatio(this.pixelRatio)
+      this.render()
+    }
+    return new Promise<Blob>((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(new Error('Image encoding failed')),'image/png'))
+  }
+  dispose(){
+    this.renderer.setAnimationLoop(null)
+    this.resize.disconnect()
+    this.rig.dispose()
+    this.lights.dispose()
+    disposeTree(this.scene)
+    this.renderer.dispose()
+  }
+}

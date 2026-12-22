@@ -1,3 +1,4 @@
+export const weekdays = ['MON','TUE','WED','THU','FRI','SAT','SUN'] as const
 export const movements = ['NH35','NH36','NH38'] as const
 export const metals = ['Steel', 'Yellow gold', 'Rose gold'] as const
 export const pigments = ['Blue', 'Green', 'Yellow', 'Vintage cream'] as const
@@ -40,6 +41,7 @@ export interface Config {
   brand: string
   secondary: string
   ink: string
+  weekday:typeof weekdays[number]
   date: number
 }
 export const initial: Config = {
@@ -48,5 +50,5 @@ export const initial: Config = {
   dial:'#d6b476',finish:'Sunburst',hands:'Dauphine',handMetal:'Yellow gold',secondColor:'#ab7227',
   indices:'Baton',indexMetal:'Yellow gold',handPigment:'Vintage cream',handGlow:'Green',indexPigment:'Vintage cream',indexGlow:'Green',lume:1,
   crystal:'Flat',magnifier:false,bracelet:'Jubilee',outerMetal:'Steel',centerMetal:'Steel',leather:'#563025',
-  branding:true,brand:'VELLUNE',secondary:'AUTOMATIC',ink:'#342919',date:18
+  branding:true,brand:'VELLUNE',secondary:'AUTOMATIC',ink:'#342919',date:18,weekday:"FRI"
 }
