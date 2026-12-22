@@ -22,7 +22,7 @@ export interface Session {
 export const newSession:Session={light:defaultLight,view:'Perspective',auto:false,explode:0,time:'10:10',live:false,quality:'Balanced'}
 
 const components = [
-  { build:createCase, keys:['size','caseMetal','bezel','bezelMetal','crystal','magnifier','movement'] },
+  { build:createCase, keys:['size','caseMetal','bezel','bezelMetal','crystal','magnifier','movement','branding','brand'] },
   { build:createBracelet, keys:['size','bracelet','outerMetal','centerMetal','leather'] },
   { build:createDial, keys:['size','movement','openHeart','dial','finish','hands','handMetal','secondColor','indices','indexMetal','handPigment','handGlow','indexPigment','indexGlow','lume','branding','brand','secondary','ink','date','weekday'] }
 ] satisfies {build:typeof createCase, keys:(keyof Config)[]}[]
@@ -43,6 +43,7 @@ export class Studio {
   private fixedSeconds=0
   private elapsed=0
   private invalid=true
+  private drawUntil=0
   private quality:Quality='Balanced'
   private pixelRatio=1
   constructor(canvas:HTMLCanvasElement,zoom:(n:number)=>void){
@@ -93,7 +94,9 @@ export class Studio {
       this.fixedSeconds=h*3600+m*60+38
       this.previousTime=this.fixedSeconds
     }
-    if(s.light.angle!==this.session.light.angle)this.invalid=true
+    if(s.light.angle!==this.session.light.angle||s.view!==this.session.view)this.invalid=true
+    if(s.light!==this.session.light||s.live!==this.session.live||s.time!==this.session.time)
+      this.drawUntil=performance.now()+1700
     this.session=s
   }
   private render=()=>{
@@ -110,6 +113,12 @@ export class Studio {
     const animating=Math.abs(s.explode-this.explode)>.0001
     this.explode=animating?T.MathUtils.lerp(this.explode,s.explode,t):s.explode
     this.rig.update(dt,s.auto,this.explode)
+    const heart=this.lastConfig?.movement==='NH38'&&this.lastConfig.openHeart
+    const backVisible=this.rig.camera.position.z < -4 || this.explode>0
+    // The rotor is hidden in an assembled frontal view. Let the GPU rest while
+    // a stationary photography pose is on screen, retaining live camera input.
+    if(!this.invalid&&!this.rig.moving&&!s.live&&!s.auto&&!heart&&!backVisible&&
+       !animating&&now>this.drawUntil)return
     this.assemblies.forEach((part,i)=>{
       part.root.visible=i!==1||s.view!=='Back'
       part.update?.(seconds,this.lights.night,this.explode,this.elapsed)
@@ -129,12 +138,14 @@ export class Studio {
       renderer.setPixelRatio(scale)
       out.width=canvas.width
       out.height=canvas.height
+      this.invalid=true
       this.render()
       ctx.fillStyle=background
       ctx.fillRect(0,0,out.width,out.height)
       ctx.drawImage(canvas,0,0)
     } finally{
       renderer.setPixelRatio(this.pixelRatio)
+      this.invalid=true
       this.render()
     }
     return new Promise<Blob>((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(new Error('Image encoding failed')),'image/png'))

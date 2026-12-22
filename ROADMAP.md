@@ -1,0 +1,6 @@
+# Next steps
+
+1. Validate one actual NH38 build against supplier drawings. Add explicit dial blanks, holder profiles, mounting holes, stem heights, hand clearances and crown offsets. Track the source, revision and uncertainty of each part. Leave unknown pairings unverified.
+2. Improve the rear bridges, gear train, jewel seats and contact shading. Calibrate sapphire transmission against macro photographs and measure the cost of dynamic shadows on mobile devices.
+3. Add a wrist fit estimator, saved-build comparison, a 12-slot display box, custom dial artwork placement, and optional illustrative lume decay. Keep them separate from parts verification.
+4. Add device-specific visual regression baselines and test touch gestures on physical iOS and Android devices.

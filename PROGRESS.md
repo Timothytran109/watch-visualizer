@@ -13,3 +13,9 @@
 ## Integrated studio, 14:25 PST
 - Inspected desktop and mobile after revising the HDR cards, curved lugs, inside bracelet shade, shadow seams, hands, print and dial shader. Both rendered without browser warnings. Production build passed with a large JS chunk warning.
 - Added inspector, presets, lighting, camera tools, versioned local collection and costs. Browser workflow tests and final review next.
+
+## Verified studio, 14:28 PST
+- Reviewed the front, perspective, side, back, macro, bracelet, daylight, dark studio, darkness, mobile, NH38 and multiple presets. Added a rear reflector and a compact title in close-ups. The rear no longer loses its gears in shadow.
+- npm test passed 4 tests. npm run build passed with the Three.js bundle size warning. npm run test:browser passed twice in Google Chrome with no console warnings or errors. Validated parts, saved builds, reload, rename, duplication, history, JSON, 3200 px PNG, environments, camera views, presets, touch tap and mobile layout.
+- On an Apple M2, a Chrome requestAnimationFrame sample during automatic rotation averaged 60.0 FPS over 100 frames after 20 warmup frames at 1227 × 891 drawing buffer. This is a single local timing sample, not a device guarantee.
+- Full scope and known limitations in README.md and docs/REFERENCES.md. Keep hardware compatibility unverified. Future work in ROADMAP.md.

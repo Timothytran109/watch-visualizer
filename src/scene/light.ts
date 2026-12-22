@@ -52,6 +52,12 @@ function studioMap(){
       } else {
         if(Math.abs(u)>.35&&Math.abs(u)<.69)power=.22+.82*(v+1)
         if(v>-.7&&v<.08)power=.027
+        // A graded reflector behind the case illuminates the movement.
+        if(Math.abs(u)<.35 && Math.abs(v)<.38){
+          power=.18+1.48*Math.max(0,(.37-u)*1.4)+.6*v
+          if(u+v*.25<-.23)power=2.4
+          if(u+v*.25>.19)power=.055
+        }
         if(v<-.66)power=.42+1.6*(1.+v)
         if(v>.7)power=2.7
       }

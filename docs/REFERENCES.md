@@ -1,0 +1,16 @@
+# Reference boundaries
+
+## Movement planning
+
+The [TMI NH38A specification and drawing](https://www.timemodule.com/upload/category/27/spec_sheet/NH38_SS.pdf) gives a 27.40 mm movement diameter, 29.36 mm with the dial holding spacer, and 5.32 mm height. On page 8 the unit is 0.01 mm. For the illustrated crown at three, the opening center is 6.827 mm left and 0.558 mm below the hand axis. The maximum aperture is 10.00 mm. The illustrated dial diameter is 28.50 ± 0.05 mm. Vellune uses a 7.6 mm aperture as a design choice. The center is tied to the hand axis.
+
+The other calendar layouts are based on the [TMI NH35A](https://www.timemodule.com/uploads/attachments/download/Spec%20Sheet/NH35_SS.pdf) and [NH36A](https://www.timemodule.com/upload/category/25/spec_sheet/NH36_SS.pdf) families. The NH35 preview has a date and NH36 adds a weekday. The illustrated date window and visible dial scale with the case, so they cannot establish a physical fit. A printed dial, movement holder, stem, hand mounting holes, crown position, chapter ring, caseback clearance, crystal seat, spring bars and end links require actual supplier drawings and measurements. Case diameter alone is insufficient.
+
+The generic moving rotor, gears, balance and exploded stack are visual aids. The illustration does not simulate an escapement, component tolerances, sealing, water resistance, lume duration or exact optical transmission. The main crystal uses angle-dependent opacity and highlights. The optional date lens adds a separate refractive transmission pass. Lume uses independent pigment and emission values with additive spill.
+
+## Visual references
+
+- [Datejust 36](https://www.rolex.com/watches/datejust/m126203-0015), [Grand Seiko finishing](https://www.grand-seiko.com/uk-en/news/20230824), [Cartier Santos](https://int.cartier.com/en/collections/watches/all-watches/santos-de-cartier-all/w2sa0033-santos-de-cartier-watch.html) and [Omega Aqua Terra](https://press.omegawatches.com/a-classic-in-three-sizes-introducing-the-seamaster-aqua-terra-black-dial/) informed the proportions and materials study.
+- [Rolex configuration](https://www.rolex.com/watches/configure) and [Porsche configuration](https://configurator.porsche.com/) informed the separation of product and controls.
+- [Laco sunburst dials](https://www.laco.de/en/magazin/sunburst-dial), [reflective product photography](https://thesocieties.net/blog/2023/10/03/how-to-photograph-shiny-and-reflective-objects/), [Three.js physical material](https://threejs.org/docs/pages/MeshPhysicalMaterial.html) and [environment filtering](https://threejs.org/docs/pages/PMREMGenerator.html) informed the shading.
+- All watch geometry, the Vellune symbol, texture generation and lighting were created for this application. No third-party watch models, photography, manufacturer logos or environment images are distributed. Runtime library and font notices are in public/THIRD_PARTY_NOTICES.txt.

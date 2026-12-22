@@ -14,7 +14,7 @@ const poses:Record<View,Pose>={
   Perspective:{yaw:.35,pitch:-.145,roll:-.40,y:0,z:-20,height:83},
   Front:{yaw:0,pitch:0,roll:0,y:0,z:0,height:83},
   Side:{yaw:1.55,pitch:-.07,roll:0,y:0,z:-22,height:86},
-  Back:{yaw:Math.PI,pitch:.05,roll:0,y:0,z:-4,height:55},
+  Back:{yaw:Math.PI-.16,pitch:-.08,roll:0,y:0,z:-4,height:55},
   Macro:{yaw:.06,pitch:-.14,roll:0,y:0,z:0,height:33},
   Bracelet:{yaw:.68,pitch:-.72,roll:-.3,y:-23,z:-7,height:33}
 }
@@ -23,6 +23,7 @@ export class CameraRig {
   camera=new T.PerspectiveCamera(20,1,.4,600)
   private goal={...poses.Perspective}
   private pose={...this.goal}
+  moving=false
   private drag=new Map<number,{x:number,y:number}>()
   private zoom=1
   private targetZoom=1
@@ -76,6 +77,8 @@ export class CameraRig {
     const t=1-Math.exp(-dt*(this.drag.size?26:8))
     for(const k of Object.keys(p) as (keyof Pose)[]) p[k]=T.MathUtils.lerp(p[k],this.goal[k],t)
     this.zoom=T.MathUtils.lerp(this.zoom,this.targetZoom,t)
+    this.moving=Math.abs(this.zoom-this.targetZoom)>.0001 ||
+      (Object.keys(p) as (keyof Pose)[]).some(k=>Math.abs(this.goal[k]-p[k])>.0001)
     const aspect=this.canvas.clientWidth/this.canvas.clientHeight || 1
     const frame=Math.max(1,Math.min(1.12,.78/aspect))
     const h=(p.height+explode*28)*frame/this.zoom
