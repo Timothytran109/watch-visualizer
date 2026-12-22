@@ -1,4 +1,5 @@
-export const movements = ['NH35','NH36','NH38'] as constexport const metals = ['Steel', 'Yellow gold', 'Rose gold'] as const
+export const movements = ['NH35','NH36','NH38'] as const
+export const metals = ['Steel', 'Yellow gold', 'Rose gold'] as const
 export const pigments = ['Blue', 'Green', 'Yellow', 'Vintage cream'] as const
 export const sizes = [36,39,40,41] as const
 export const cases = [...metals, 'Two-tone'] as const
