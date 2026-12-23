@@ -2,6 +2,10 @@
 
 The last application change before this handoff is `5dbe0a3`. Start from current `main` and inspect any later changes. The app is a working, local React and Three.js watch configurator. The immediate user goal is to plan a real NH38 build in Microsoft Edge. Preserve the 36 mm Champagne Classic default and the existing NH35 and NH36 designs.
 
+## Original vision
+
+Read the [original project brief](docs/PROJECT_BRIEF.md) for the full vision, visual quality criteria and feature priorities. Its deadline, usage limits and permissions applied to the initial session. Follow current instructions for each new session. NH38 support was requested after the brief and is now a priority. Use [progress](PROGRESS.md) and the [roadmap](ROADMAP.md) to distinguish implemented features from future work.
+
 ## Start here
 
 1. Read [README](README.md) for controls and architecture, [reference boundaries](docs/REFERENCES.md) for sourced dimensions and [progress](PROGRESS.md) for prior checks.
