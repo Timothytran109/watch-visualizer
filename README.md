@@ -6,6 +6,8 @@ An offline-capable 3D design studio for mechanical watch builds. The entire watc
 
 [NH38](docs/screenshots/Emerald.png) · [Dial macro](docs/screenshots/Macro.png) · [Back](docs/screenshots/Back.png) · [Lume](docs/screenshots/mixed-lume.png) · [Wrist estimate](docs/screenshots/wrist.png) · [Mobile](docs/screenshots/mobile.png)
 
+For incoming contributors, see the [multi-agent handoff](HANDOFF.md) and [first task spec](docs/specs/nh38-dial-diameter.md).
+
 ## Launch
 
 Use Node.js 26 with npm. The lockfile was generated with Node 26.14.0 and npm 12.2.3.

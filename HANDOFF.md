@@ -1,0 +1,45 @@
+# Vellune handoff for the next lead
+
+The last application change before this handoff is `5dbe0a3`. Start from current `main` and inspect any later changes. The app is a working, local React and Three.js watch configurator. The immediate user goal is to plan a real NH38 build in Microsoft Edge. Preserve the 36 mm Champagne Classic default and the existing NH35 and NH36 designs.
+
+## Start here
+
+1. Read [README](README.md) for controls and architecture, [reference boundaries](docs/REFERENCES.md) for sourced dimensions and [progress](PROGRESS.md) for prior checks.
+2. Run `git status -sb`. Use Node 26 and npm 12. In a fresh checkout run `npm ci`, then `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Open [the studio](http://127.0.0.1:5173/).
+3. Select Emerald Open Heart and open Build summary. Expand NH38A dimensions & dial clearance. Edit the diameter, close the dialog and reopen it. The value resets to 28.50 mm. This is the first proposed change.
+4. Assign [the persistence task](docs/specs/nh38-dial-diameter.md) to one builder. The [roadmap](ROADMAP.md) holds follow-up work. These proposals have no implementation in this handoff.
+
+## Coordinate work
+
+| Owner | Files or responsibility | Integration dependency |
+| --- | --- | --- |
+| Lead | Agree on data contracts, assign files, integrate and inspect the resulting diff | Give one writer ownership of shared files in each batch |
+| Build and UI builder | First task in the linked spec | Own the state changes end to end, including the tests |
+| Researcher, in parallel if supplier references are available | Record part numbers, drawing revisions, source URLs, units and unknowns in a separate research note | No fit conclusions without a specific case and dial |
+| Graphics builder, for later visual tasks | Geometry in src/watch and lighting and rendering in src/scene | Coordinate changes to shared.ts and studio.ts with the lead |
+| Reviewer | Reproduce the issue on the base, then check the integrated change on Edge and report findings by severity | Review actual saves, exports and screenshots |
+
+Use separate worktrees and different server ports for concurrent builds. Pass the matching origin through the URL environment variable. Local storage is specific to the browser profile and origin. Export a JSON copy before switching origins. Use synthetic test builds and keep personal product lists out of Git.
+
+## Preserve these contracts
+
+- One unit is one millimetre. Twelve points toward +Y, the viewer toward +Z, and the dial face is at Z = 0. The NH38 opening center stays fixed relative to the hand axis. The visible dial radius changes with case size.
+- The NH38 can have a closed or open dial. Neither has a date or date magnifier. Geometric overlap alone cannot establish real hardware compatibility. No supplier catalog or confirmed pairings are bundled.
+- Keep local saves and version 1 JSON readable. Validate imports at the data boundary. Design history, saved builds and temporary camera settings have distinct lifetimes.
+- For new visual settings, check the rebuild keys in src/scene/studio.ts. Verify resources are disposed on changes and stationary views redraw when required. All runtime assets should work locally.
+
+## Verify before integration
+
+Run these from a second terminal with the server running. The browser commands use an isolated profile and require an installed Edge browser.
+
+```sh
+npm test
+npm run build
+PW_CHANNEL=msedge npm run test:browser
+PW_CHANNEL=msedge node tests/performance.mjs
+git diff --check
+```
+
+The original Chrome and Edge browser runs passed. At handoff, four unit tests and the production build passed again. Vite warns about a roughly 917 kB minified JavaScript bundle. Frame pacing is device-specific. The browser suite writes captures under test-results. Compare them manually with [the saved views](docs/screenshots/), including mobile, macro, back and mixed lume. These images are references, not automated pixel assertions.
+
+Return the changed files, checks run and any skipped checks, before and after evidence, remaining uncertainties and the next action. Keep publication and deployment decisions with the user.
