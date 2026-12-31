@@ -184,7 +184,7 @@ try{
   await p.getByRole('switch',{name:'Show branding'}).click()
   await section('Dial')
   console.log('Camera, time, mixed lume, fullscreen, branding and lights passed')
-  for(const name of ['Glacier','Atlantic','Heritage','Midnight','Emerald','Teal Reserve','Amethyst Night','Copper Atelier']){
+  for(const name of ['Glacier Blue','Glacier White','Mineral Coast','Celestial Blue','Atlantic','Heritage','Midnight','Emerald','Teal Reserve','Amethyst Night','Copper Atelier']){
     await click('Choose preset')
     await p.locator('.presets button').filter({hasText:name}).click()
     await output(name)

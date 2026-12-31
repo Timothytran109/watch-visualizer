@@ -2,7 +2,30 @@
 
 The app is a working, local React and Three.js watch configurator. The immediate user goal is to plan a real NH38 build in Microsoft Edge. Preserve the 36 mm Champagne Classic default and the existing NH35 and NH36 designs.
 
-Read the [master specification](docs/specs/vellune-master.md) for current decisions. Check the [Phase 0 criteria](docs/specs/phase-0.md), [workflow](.workflow/HANDOFF.md) and latest progress entry before starting a task.
+Read the [master specification](docs/specs/vellune-master.md) for current decisions. Check the [Phase 1B criteria](docs/specs/phase-1b.md), [workflow](.workflow/HANDOFF.md) and latest progress entry before starting a task.
+
+## Claude lead checkpoint
+
+Resume from **`feature/vellune-phase-1b`**. The last application and evidence checkpoint is `3f84b02`. All seven Phase 1B areas and the shared controls are integrated. No implementation task was in flight at handoff. Check `git status -sb`, `git worktree list` and the current PR bases before building. Review the stack in dependency order.
+
+| Draft | Head | Base at handoff | Contents |
+| --- | --- | --- | --- |
+| [#1](https://github.com/Timothytran109/watch-visualizer/pull/1) | `feature/vellune-foundation` | `main` | Master spec, NH38 diameter, artwork, NH34 and Manual |
+| [#2](https://github.com/Timothytran109/watch-visualizer/pull/2) | `feature/vellune-phase-1` | `feature/vellune-foundation` | Live time, NH38 presets, dial finishes, chapter rings and optics |
+| [#3](https://github.com/Timothytran109/watch-visualizer/pull/3) | `feature/vellune-phase-1b` | `feature/vellune-phase-1` | Dive inserts, hands, cases, straps, dial options, movement detail and usage reports |
+
+The third branch includes the earlier two. Recheck the stack if a PR has since merged. Feature commits, feature pushes and draft PRs are authorized. Get user approval before merging, deploying, paying for services or performing destructive operations.
+
+**Last verified run.** All 21 unit tests, the production build and the Edge suites passed. The M2 delivered about 60 animation callbacks per second on the rotating default watch. The main bundle triggered a size warning at 950.5 kB. Phone evidence uses a narrow desktop viewport. See [Phase 1B captures](docs/screenshots/phase-1b/) and [progress](PROGRESS.md) for details.
+
+**Model and usage.** Claude leads. Prefer Opus 5.6 Medium for routine work and review, High for complex graphics. Keep Codex use low. The previous CLI warned about the model name while completed calls reported `claude-opus-5-6`. Check returned model metadata. Use `npm run usage` for local worker results and `npm run usage:claude` for saved sessions in this checkout. The reports can overlap and cannot show remaining subscription allowance. See [usage instructions](README.md#local-usage-reports).
+
+## Suggested next task | NH38 visual audit
+
+1. Start with Emerald Open Heart in Edge. Select **Display time > Photography · 10:10**, Studio lighting and a 1440 × 940 viewport. Compare open and closed dials in Front, Macro, Side, Back and Bracelet views. The balance keeps moving independently.
+2. Check aperture edges, hand clearance, end-link seams, reflections and movement shading. Compare with [existing captures](docs/screenshots/phase-1/) and [reference boundaries](docs/REFERENCES.md). Repeat at 36 and 41 mm. Record the preset, view, light, size and reproduction steps for each defect.
+3. Rank findings by visibility and impact. Use the [master quality gates](docs/specs/vellune-master.md#quality-gates). The first deliverable is a scored comparison with a proposed fix for the highest priority issue. Document missing reference photos or measurements. Supplier fit remains unknown.
+4. For implementation, scope a new task in tstack. Verify the fix at the same poses, check saved builds and compare frame pacing. Preserve live time on launch. A true integrated bracelet, a single pass NATO strap and moving skeleton gears remain future work.
 
 ## Original vision
 
@@ -43,6 +66,8 @@ npm test
 npm run build
 PW_CHANNEL=msedge npm run test:browser
 PW_CHANNEL=msedge node tests/artwork.mjs
+PW_CHANNEL=msedge node tests/phase1.mjs
+node tests/components.mjs
 PW_CHANNEL=msedge node tests/foundation.mjs
 PW_CHANNEL=msedge node tests/performance.mjs
 git diff --check

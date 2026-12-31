@@ -96,3 +96,26 @@ test('hand-wound defaults and calendar visibility follow the selected movement',
     assert.equal(hasDate({...initial,movement}),['NH35','NH36','NH34'].includes(movement))
   }
 })
+
+test('chapter ring is optional for legacy designs and strictly validated when supplied',()=>{
+  assert.equal(parseFile(toFile(starter)).config.chapterRing,undefined)
+  for(const chapterRing of ['Black','Silver','Blue','Original'] as const){
+    const build={...starter,config:{...initial,chapterRing}}
+    assert.deepEqual(parseFile(toFile(build)),build)
+  }
+  for(const chapterRing of [null,0,'Gold',{},false]){
+    assert.throws(()=>readBuild({...starter,config:{...initial,chapterRing}}),/chapter ring/)
+  }
+})
+
+test('component overrides survive version 1 files without changing older builds',()=>{
+  const custom={...starter,config:{...initial,bezel:'Dive',insertColor:'#eb730c',insertSecond:'#134084',
+    insertMaterial:'Sapphire',insertScale:'GMT',caseShape:'Integrated',crownGuards:true,crownPosition:4,
+    hands:'Cathedral',hourColor:'#09aacc',minuteColor:'#ffd900',finish:'Mother of pearl',bracelet:'Beads of rice',taper:0} as const}
+  assert.deepEqual(parseFile(toFile(custom)),custom)
+  assert.deepEqual(parseFile(toFile(starter)),starter)
+  for(const [key,bad] of Object.entries({
+    insertColor:['#abc','red',null],insertSecond:['url(x)',false],insertScale:['Hours'],insertMaterial:['Steel'],
+    hourColor:[5],minuteColor:['#00000000'],crownPosition:[0,'3',12],crownGuards:[1,'true'],taper:[-1,7,1.2,null]
+  }))for(const v of bad)assert.throws(()=>readBuild({...starter,config:{...initial,[key]:v}}),/Invalid setting/)
+})

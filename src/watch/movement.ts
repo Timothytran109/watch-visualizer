@@ -31,23 +31,84 @@ function batch(group:T.Group) {
 
 // Engraved decoration in local coordinates follows the oscillating weight.
 // Filter the machining lines before they become narrower than a pixel.
-function decorated(base:T.MeshStandardMaterial, circular:boolean) {
+// Flat faces tilt the reflection normal. Bevels stay plain and polished.
+const decorations = {
+  bridge:{
+    pattern:`vec2 plateDir = vec2(.94, .342);
+      float plateCoord = dot(positionOnPlate, plateDir);
+      float plateWidth = plateFootprint * .6207;
+      float platePhase = fract(plateCoord * .6207);
+      float plateBand = (2.0 * platePhase - 1.0)
+        * smoothstep(0.0, max(.06, 1.5 * plateWidth), min(platePhase, 1.0 - platePhase))
+        * (1.0 - smoothstep(.25, .6, plateWidth));`,
+    slope:'.1 * plateBand + .025 * plateLine',
+    tone:'0.91 + 0.17 * sin(plateCoord * 3.9) - 0.09 * cos(plateCoord * 7.8)'
+  },
+  rotor:{
+    pattern:`float plateCoord = length(positionOnPlate);
+      vec2 plateDir = positionOnPlate / max(plateCoord, .001);`,
+    slope:'.045 * plateLine',
+    tone:'.78 + .33 * cos(2.0 * atan(positionOnPlate.y, positionOnPlate.x) + .5)'
+  },
+  // Perlage: a grid of small circular-grained spots.
+  plate:{
+    pattern:`vec2 plateCell = (fract(positionOnPlate * .85) - .5) / .85;
+      float plateCoord = length(plateCell);
+      vec2 plateDir = plateCell / max(plateCoord, .001);`,
+    slope:'.1 * plateLine',
+    tone:'1.0 + .5 * (plateCoord - .4) * (1.0 - smoothstep(.15, .6, plateFootprint))'
+  }
+} as const
+
+function decorated(base:T.MeshStandardMaterial, kind:keyof typeof decorations) {
+  const {pattern,slope,tone}=decorations[kind]
+  const varyings='varying vec2 positionOnPlate;\nvarying vec3 plateX;\nvarying vec3 plateY;\nvarying float plateFacing;\n'
   const material=base.clone()
-  material.customProgramCacheKey=()=>circular?'rotor-grain':'bridge-stripes'
+  material.customProgramCacheKey=()=>`movement-${kind}`
   material.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec2 positionOnPlate;\n'+shader.vertexShader.replace(
-      '#include <begin_vertex>', '#include <begin_vertex>\npositionOnPlate = position.xy;')
-    shader.fragmentShader='varying vec2 positionOnPlate;\n'+shader.fragmentShader.replace(
+    shader.vertexShader=varyings+shader.vertexShader.replace(
+      '#include <begin_vertex>', `#include <begin_vertex>
+      positionOnPlate = position.xy;
+      plateX = normalMatrix * vec3(1.0, 0.0, 0.0);
+      plateY = normalMatrix * vec3(0.0, 1.0, 0.0);
+      plateFacing = smoothstep(.8, .98, normal.z);`)
+    shader.fragmentShader=varyings+shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      float plateFootprint = max(length(dFdx(positionOnPlate)), length(dFdy(positionOnPlate)));
+      ${pattern}
+      float plateLine = sin(plateCoord * 42.0) * (1.0 - smoothstep(.7, 3.14, plateFootprint * 42.0));
+      roughnessFactor = mix(.12, roughnessFactor, plateFacing);`).replace(
+      '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      normal = normalize(normal + (plateX * plateDir.x + plateY * plateDir.y) * (${slope}) * plateFacing);`).replace(
       '#include <opaque_fragment>', `
-      float coord = ${circular?'length(positionOnPlate)':'dot(positionOnPlate, vec2(.94, .342))'};
-      float stripes = ${circular?'1.0':'0.91 + 0.17 * sin(coord * 3.9) - 0.09 * cos(coord * 7.8)'};
-      float strokes = sin(coord * 42.0) * (1.0 - smoothstep(.7,3.14,fwidth(coord)*42.0));
-      float polar = atan(positionOnPlate.y,positionOnPlate.x);
-      float gleam = .78+.33*cos(polar*2.0+.5);
-      outgoingLight *= stripes*(1.+.14*strokes)*${circular?'gleam':'1.0'};
+      outgoingLight *= mix(1.0, (${tone}) * (1.0 + .14 * plateLine), plateFacing);
       #include <opaque_fragment>`)
   }
   return material
+}
+
+// Contact shading is geometry with vertex alpha, so it needs no texture or extra pass.
+// The callback maps u (counterclockwise) and v (outward) to x, y, z and alpha.
+function shadeSheet(cols:number,rows:number,at:(u:number,v:number)=>[number,number,number,number]) {
+  const positions:number[] = [], colors:number[] = [], indices:number[] = []
+  for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
+    const [x,y,z,alpha] = at(i/cols,j/rows)
+    positions.push(x,y,z)
+    colors.push(0,0,0,alpha)
+    if(i<cols && j<rows) {
+      const k = j*(cols+1)+i, n = k+cols+1
+      indices.push(k,n,n+1,k,n+1,k+1)
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,4))
+  geometry.setIndex(indices)
+  return geometry
+}
+
+function shading() {
+  return new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})
 }
 
 function bridge(root:T.Group,mat:T.Material,shape:T.Shape,z:number,depth:number,bevel=.07) {
@@ -151,11 +212,11 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   const dark = m.metal('Steel','dark')
   const brass = m.metal('Yellow gold','satin')
   const gold = m.metal('Yellow gold')
-  const blue = new T.MeshStandardMaterial({color:0x1d3957,roughness:.3,metalness:.83})
-  const ruby = new T.MeshStandardMaterial({color:0xa30935,roughness:.22,metalness:.34})
+  const blue = new T.MeshStandardMaterial({color:0x1d3957,roughness:.2,metalness:.88})
+  const ruby = new T.MeshStandardMaterial({color:0xa30935,roughness:.12,metalness:.34})
 
   turn(movement,satin,[[0,.96],[r-.08,.96],[r,1.18],[r,3.38],[r-.18,3.55],[0,3.55]])
-  disk(movement,dark,r-.55,3.56,.06,112)
+  disk(movement,decorated(dark,'plate'),r-.55,3.56,.06,112)
   ring(movement,bright,r-.41,.07,3.55)
   // The power train is exposed between two sculpted bridges.
   const upper = new T.Shape()
@@ -164,7 +225,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   upper.bezierCurveTo(2.1,8.9,2.53,5.18,4.23,5.37)
   upper.bezierCurveTo(7.33,6.08,8.27,2.05,10.21,3.7)
   upper.closePath()
-  const striped=decorated(brushed,false)
+  const striped=decorated(brushed,'bridge')
   bridge(movement,striped,upper,3.69,.64)
   const lower = new T.Shape()
   lower.absarc(0,0,r-.82,2.52,6.43,false)
@@ -175,12 +236,20 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   lower.closePath()
   bridge(movement,striped,lower,3.69,.55)
 
+  const seats:T.BufferGeometry[] = []
+  function seat(x:number,y:number,z:number,inner:number,outer:number) {
+    seats.push(shadeSheet(32,4,(u,v)=>{
+      const a = u*tau, s = inner+(outer-inner)*v
+      return [x+s*Math.cos(a),y+s*Math.sin(a),z,.55*(1-v*v)**2]
+    }))
+  }
   function rim(x:number,y:number,z:number,r:number,material:T.Material) {
     const rim=new T.Mesh(new T.TorusGeometry(r,.055,6,32),material)
     rim.position.set(x,y,z)
     movement.add(rim)
   }
   function screw(x:number,y:number,z:number,size=.55) {
+    seat(x,y,z,size+.15,size+.75)
     rim(x,y,z+.061,size+.06,bright)
     disk(movement,dark,size+.18,z,.075,24).position.set(x,y,z)
     disk(movement,blue,size,z+.065,.13,24).position.set(x,y,z+.065)
@@ -190,6 +259,8 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     movement.add(slot)
   }
   function bearing(x:number,y:number,z:number) {
+    // Only jewels set in a bridge have a surface around them to shade.
+    if(z>4.3) seat(x,y,z,.74,1.34)
     rim(x,y,z+.075,.715,dark)
     rim(x,y,z+.127,.53,bright)
     disk(movement,gold,.68,z,.17,32).position.set(x,y,z)
@@ -198,6 +269,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   }
   for(const [x,y,radius,count] of [[-.75,5.92,2.52,42],[3.39,3.05,2.28,39],[7.57,.99,2.15,37]]) {
     wheel(movement,brass,radius,3.69,count).position.set(x,y,3.69)
+    seat(x,y,3.605,radius*.8,radius+.6)
     rim(x,y,3.92,radius*.90,gold)
     bearing(x,y,4.01)
   }
@@ -212,6 +284,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
 
   balance.position.set(-6.86,4.69,0)
   movement.add(balance)
+  seat(balance.position.x,balance.position.y,3.605,2.9,4.15)
   turn(balance,gold,[[3.16,3.86],[3.53,3.86],[3.53,4.13],[3.16,4.13],[3.16,3.86]],64)
   for(let j=0;j<3;j++) {
     const a = tau*j/3
@@ -226,6 +299,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   })
   balance.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(spring),180,.038,4),blue))
   bearing(balance.position.x,balance.position.y,4.27)
+  movement.add(new T.Mesh(mergeGeometries(seats),shading()))
 
   // Oscillating half-weight with a pierced, bevelled hub.
   const w = r-.72
@@ -242,7 +316,22 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     hole.closePath()
     shape.holes.push(hole)
   }
-  bridge(rotor,decorated(brushed,true),shape,5.01,.77,.115)
+  bridge(rotor,decorated(brushed,'rotor'),shape,5.01,.77,.115)
+  // Soft shade below the weight. It lies on the movement and fades as the rotor lifts away.
+  const shadow = new T.Mesh(shadeSheet(72,8,(u,v)=>{
+    const edge = .5-.61*v, s = 2.3+(w-1.95)*v
+    const a = Math.PI-edge+u*(Math.PI+2*edge)
+    const fade = T.MathUtils.smoothstep(Math.min(u,1-u),0,.07)*T.MathUtils.smoothstep(1-v,0,.12)
+    return [s*Math.cos(a),s*Math.sin(a),4.66,fade]
+  }),shading())
+  const rotorAt = new T.Vector3(), movementAt = new T.Vector3()
+  shadow.visible = rotor.visible
+  shadow.onBeforeRender = () => {
+    rotorAt.setFromMatrixPosition(rotor.matrixWorld)
+    movementAt.setFromMatrixPosition(movement.matrixWorld)
+    shadow.material.opacity = .38*Math.max(0,1-rotorAt.distanceTo(movementAt)/3)
+  }
+  movement.add(shadow)
   const strip = new T.Shape()
   strip.absarc(0,0,w-.12,Math.PI+.23,tau-.23,false)
   strip.absarc(0,0,w-.48,tau-.23,Math.PI+.23,true)
@@ -270,5 +359,6 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   return {movement,rotor,back,animate:(elapsed:number)=>{
     balance.rotation.z = Math.sin(elapsed*tau*3)*2.32
     rotor.rotation.z = .48*Math.sin(elapsed*.67)+.22*Math.sin(elapsed*1.71)
+    shadow.rotation.z = rotor.rotation.z
   }}
 }

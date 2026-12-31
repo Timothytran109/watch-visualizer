@@ -57,7 +57,38 @@ function polishedArm(parts:Parts, sections:Section[], metal:T.Material, paint:T.
   }
 }
 
-function profiles(style:Config['hands'],L:number,isHour:boolean):Section[] {
+function mirrored<P extends T.Path>(path:P,rows:[y:number,halfWidth:number][]):P {
+  for(const [i,[y,w]] of rows.entries()) {
+    if (!i) path.moveTo(-w,y)
+    else path.lineTo(-w,y)
+  }
+  for(const [y,w] of [...rows].reverse()) path.lineTo(w,y)
+  path.closePath()
+  return path
+}
+
+// Pierced sword frame. The opening passes through both the body and the metal
+// edge plate, and the pigment sits on the solid tip beyond the bridge.
+function skeletonArm(parts:Parts,L:number,isHour:boolean,body:T.Material,paint:T.Material,edge:T.Material) {
+  const k = isHour ? 1 : 0.8
+  const shoulder = L*0.66
+  const rail = (y:number)=>k*(0.5+0.5*(y-0.9)/(shoulder-0.9))-0.2
+  function frame(grow:number) {
+    const shape = mirrored(new T.Shape(),[
+      [-1.1,k*0.3+grow],[0.9,k*0.5+grow],[shoulder,k+grow],[L,0.03+grow],
+    ])
+    shape.holes.push(mirrored(new T.Path(),[
+      [1.25+grow,rail(1.25)-grow],[L*0.62-grow,rail(L*0.62)-grow],
+    ]))
+    return shape
+  }
+  parts.add(extrusion(frame(0.07),0.035,0.01),edge,0,0,-0.045)
+  parts.add(extrusion(frame(0),0.08,0.035),body,0,0,0.035)
+  const inlay = mirrored(new T.Shape(),[[L*0.69,k*0.91-0.2],[L*0.87,k*0.38-0.2]])
+  parts.add(extrusion(inlay,0.025,0),paint,0,0,0.143)
+}
+
+function profiles(style:Exclude<Config['hands'],'Skeleton'>,L:number,isHour:boolean):Section[] {
   const w = isHour ? 0.67 : 0.486
   switch (style) {
     case 'Dauphine': return [
@@ -85,6 +116,43 @@ function profiles(style:Config['hands'],L:number,isHour:boolean):Section[] {
         [-.96,w*.50,0],[.56,w*.50,0],[1.03,w*1.05,0],[1.31,w*1.05,0],
         [1.34,w*1.05,w*.69],[shoulder-.12,w*1.05,w*.69],
         [shoulder,w*1.05,w*.62],[L-w*1.02,w*.44,0],[L,.012,0],
+      ]
+    }
+    case 'Snowflake': {
+      // Square set on its corner, larger on the hour hand.
+      if (isHour) {
+        const y = L*0.7
+        return [
+          [-1.1,0.3,0],[0.96,0.5,0],[1.02,0.5,0.27],[y-1,0.5,0.27],[y,1.5,1.24],
+          [y+1,0.5,0.27],[y+1.06,0.44,0],[L,0.012,0],
+        ]
+      }
+      const y = L-1.7
+      return [
+        [-1.12,0.23,0],[1.2,0.44,0],[1.26,0.44,0.25],[y-0.36,0.44,0.25],[y,0.8,0.56],
+        [y+0.4,0.4,0.18],[y+0.46,0.35,0],[L,0.012,0],
+      ]
+    }
+    case 'Cathedral': {
+      // Three luminous panes separated by solid metal collars.
+      const k = isHour ? 1 : 0.72
+      const panes:Section[] = [
+        [0.12,0.36,0],[0.135,0.37,0.18],[0.36,0.48,0.28],[0.375,0.5,0],
+        [0.40,0.66,0],[0.415,0.74,0.5],[0.48,1.06,0.8],[0.55,1.2,0.94],[0.62,1.04,0.78],[0.69,0.72,0.46],[0.705,0.66,0],
+        [0.73,0.6,0],[0.745,0.58,0.36],[0.84,0.38,0.16],[0.855,0.35,0],[1,0.012,0],
+      ]
+      return [
+        [-1,0.26*k,0],[0,0.34*k,0],
+        ...panes.map(([t,half,vein]):Section=>[t*L,half*k,vein*k]),
+      ]
+    }
+    case 'Syringe': {
+      // Parallel luminous barrel, short shoulder and a long fine needle.
+      const end = L*0.66
+      return [
+        [-0.96,w*0.5,0],[0.86,w*0.5,0],[1.08,w*1.1,0],[1.14,w*1.1,w*0.74],
+        [end-0.12,w*1.1,w*0.74],[end-0.06,w*1.1,0],[end,w*1.1,0],
+        [end+0.36,0.11,0],[L-0.2,0.085,0],[L,0.012,0],
       ]
     }
     case 'Sword':return [
@@ -115,8 +183,21 @@ export function createHands(c:Config,d:Dims,m:Materials) {
     const L = (hour ? 0.597 : 0.90)*d.dialR
     const hand = new T.Group()
     const parts = new Parts()
-    polishedArm(parts,profiles(c.hands,L,hour),metal,light.material,m.metal(c.handMetal,'dark'))
-    parts.add(new T.PlaneGeometry(hour?3.0:2.5,L*1.07),light.spill,0,L*0.48,0.24)
+    // Enamel covers the arm faces. A polished metal edge then frames the color.
+    const color = hour ? c.hourColor : c.minuteColor
+    const body = color ? new T.MeshStandardMaterial({color,metalness:0,roughness:0.2}) : metal
+    const edge = color ? metal : m.metal(c.handMetal,'dark')
+    if (c.hands === 'Skeleton') {
+      skeletonArm(parts,L,hour,body,light.material,edge)
+      // Keep the glow on the tip so the opening stays clear at night.
+      parts.add(new T.PlaneGeometry(hour?2.6:2.2,L*0.32),light.spill,0,L*0.78,0.24)
+    } else {
+      polishedArm(parts,profiles(c.hands,L,hour),body,light.material,edge)
+      parts.add(new T.PlaneGeometry(hour?3.0:2.5,L*1.07),light.spill,0,L*0.48,0.24)
+    }
+    if (c.hands === 'Cathedral') {
+      parts.add(new T.BoxGeometry(0.1,L*0.25,0.07),metal,0,L*0.55,0.17)
+    }
     if (c.hands === 'Mercedes' && hour) {
       const y = L*0.65
       const ring = new T.Shape()
