@@ -32,3 +32,23 @@
 - Added three NH38 designs, five dial colors, five leather shades and four diameter shortcuts.
 - Dial accepts local PNG, JPEG and WebP images. The centered overlay supports scale and rotation. Saved copies and exports embed a size-limited PNG. Browser quotas can limit the number of saved images.
 - Eight unit tests, build, Edge browser suite and Edge artwork test passed. Verified a transparent PNG on the dial after reimport and local save/reload. JPEG and WebP were not separately tested. The Vite bundle size warning remains. See docs/screenshots for artwork and desktop and mobile diameter captures.
+
+## Phase 0 | 2026-12-30
+
+The [master specification](docs/specs/vellune-master.md) sets the phase sequence. The [foundation spec](docs/specs/phase-0.md) describes this integration. The saved work at cebfad1 had eight type errors because renderer options were missing from Config. The integrated branch wires those styles through the inspector, build validation, summary, assembly rebuild keys and exports.
+
+- The new case choices reshape the lugs around the original circular seat. They are early variations within one family. The hand-wound option hides the rotor on the existing illustrative movement. NH34 adds a central GMT hand and scale. Neither preview supplies physical fit evidence.
+- Claude contributed the GMT geometry and reviewed compatibility, hand clearance and label handling. Review led to independent Manual text, a matching decorative rule and more space at the date lens. The dial print cache now keys on the rendered label. Case shape only affects the case assembly. Offset changes currently rebuild the dial assembly.
+- The optional local planner produced three ordered tasks and all three brief checks passed. Simulated pre-push input blocked main and allowed a feature branch. Only Vellune task files are tracked. See [setup](.workflow/HANDOFF.md).
+
+### Verification
+
+Node 26.14.0, npm 12.2.3, headless Edge 159.0.4402.72 on Apple M2 Metal. All 11 unit tests and the production build passed. Vite reported a roughly 927 kB minified JavaScript bundle. The Edge browser and artwork suites passed, including NH38 measurements, collection reload, history, camera, preset, narrow layout and artwork import/export.
+
+- The rotating default watch at a 1280 × 800 viewport and 1227 × 980 buffer delivered 60.0 animation callbacks per second over 100 intervals after 20 warmup intervals. The 95th percentile interval was 16.7 ms. This measures callback pacing only.
+- A local production smoke check seeded the original dcfb726 starter in five fresh browser contexts. Each loaded it from My builds. Navigation through visible canvas and collection control plus two animation frames took 808, 434, 519, 442 and 428 ms. Median 442 ms. This proxy does not establish interaction latency or GPU completion.
+- Still open are physical device tests, sustained memory and edit latency measurements, calibrated material comparisons and actual NH38 supplier evidence. The next audit should lock an NH38 preset, compare open and closed dials at identical poses, rank geometry and contact defects, then evaluate metals, crystal and shadows against authorized photos.
+
+The final production preview passed the Edge foundation suite with no console warnings or errors. It exercised all four case sizes, movement switching, independent Manual text, save and reload, JSON round trips, a 3200-pixel PNG and the 390-pixel viewport. Visual inspection showed the GMT numeral clear of the date lens at 36, 40 and 41 mm. The Manual back had no rotor and clearing the secondary text removed its underline.
+
+[GMT macro](docs/screenshots/foundation-octagonal-gmt-macro.png) · [Manual back](docs/screenshots/foundation-cushion-manual-back.png) · [Cleared caption](docs/screenshots/foundation-manual-no-caption.png) · [Narrow viewport](docs/screenshots/foundation-mobile.png)

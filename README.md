@@ -6,7 +6,7 @@ An offline-capable 3D design studio for mechanical watch builds. The entire watc
 
 [NH38](docs/screenshots/Emerald.png) · [Dial macro](docs/screenshots/Macro.png) · [Back](docs/screenshots/Back.png) · [Lume](docs/screenshots/mixed-lume.png) · [Wrist estimate](docs/screenshots/wrist.png) · [Mobile](docs/screenshots/mobile.png)
 
-For the full product vision, read the [original project brief](docs/PROJECT_BRIEF.md). For current work, see the [multi-agent handoff](HANDOFF.md) and [NH38 dial diameter specification](docs/specs/nh38-dial-diameter.md).
+See the [master specification](docs/specs/vellune-master.md), [Phase 0 criteria](docs/specs/phase-0.md) and [original project brief](docs/PROJECT_BRIEF.md). For current work, see the [multi-agent handoff](HANDOFF.md) and [NH38 dial diameter specification](docs/specs/nh38-dial-diameter.md).
 
 ## Launch
 
@@ -22,6 +22,8 @@ Open [the studio](http://127.0.0.1:5173/). Use a current WebGL 2 browser with ha
 ## Design a watch
 
 - Click the design name to choose from 10 presets, including six NH38 designs. Start with Emerald Open Heart for an exposed balance or Heritage Cream for a closed dial. You can also expand **Movement**, select **NH38** and toggle **Open heart**. Both layouts omit the date. The dial opening stays in the same place across case sizes.
+- Under **Case & bezel**, try Classic, Cushion and Octagonal lug profiles. Choose Linen or Guilloché in **Dial** and Leaf or Pencil in **Hands**.
+- Select **NH34** in Movement for a red GMT arrow and an inner 24-hour scale. The offset shifts the arrow by whole hours relative to the displayed time. It leaves the date unchanged. Select **Manual** for a generic hand-wound design without a calendar, magnifier or rotor. Editing the Manual secondary text keeps the automatic label intact. Returning to a date movement restores the previous lens setting.
 - Open each row in Customize. Under **Dial**, choose one of 14 colors or use the custom color picker. Under **Bracelet**, select **Leather** to choose Onyx, Espresso, Cognac, Oxblood, Indigo or a custom color. Scroll the inspector for additional controls. Choose separate lume pigments and emitted colors under Lume, then use the moon icon to preview darkness.
 - Choose **Dial > Upload dial image** for a PNG, JPEG or WebP up to 10 MB. A transparent PNG lets the dial finish show through. The artwork is centered under the hands and markers. Adjust scale and rotation, replace it or remove it. Turn off Branding if the artwork includes lettering. The studio converts the image locally to a PNG up to 1024 pixels on its longest side and shrinks it further if needed for storage. Saved builds and exported JSON include the image. Browser storage is finite, so export a backup before clearing data or moving to another browser.
 - Drag or touch the watch to orbit. Use the wheel, pinch or zoom buttons to inspect it. The percentage resets the camera. The view menu includes Macro, Bracelet and Back. Back hides the strap to reveal the exhibition window.
@@ -38,10 +40,11 @@ npm test
 npm run build
 npm run test:browser
 node tests/artwork.mjs
+node tests/foundation.mjs
 node tests/performance.mjs
 ```
 
-The artwork test defaults to Microsoft Edge. The main browser test uses the running development server and a local Google Chrome installation in an isolated Playwright profile. Set URL to override the server address or PW_CHANNEL to choose a different installed Chromium channel. Screenshots, an exported JSON file and the PNG appear in test-results. Run npm run preview to serve the production output from dist.
+The artwork and foundation tests default to Microsoft Edge. The main browser test uses the running development server and a local Google Chrome installation in an isolated Playwright profile. Set URL to override the server address or PW_CHANNEL to choose a different installed Chromium channel. Screenshots, an exported JSON file and the PNG appear in test-results. Run npm run preview to serve the production output from dist.
 
 ## Architecture
 

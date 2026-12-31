@@ -2,6 +2,8 @@
 
 The app is a working, local React and Three.js watch configurator. The immediate user goal is to plan a real NH38 build in Microsoft Edge. Preserve the 36 mm Champagne Classic default and the existing NH35 and NH36 designs.
 
+Read the [master specification](docs/specs/vellune-master.md) for current decisions. Check the [Phase 0 criteria](docs/specs/phase-0.md), [workflow](.workflow/HANDOFF.md) and latest progress entry before starting a task.
+
 ## Original vision
 
 Read the [original project brief](docs/PROJECT_BRIEF.md) for the full vision, visual quality criteria and feature priorities. Its deadline, usage limits and permissions applied to the initial session. Follow current instructions for each new session. NH38 support was requested after the brief and is now a priority. Use [progress](PROGRESS.md) and the [roadmap](ROADMAP.md) to distinguish implemented features from future work.
@@ -11,7 +13,7 @@ Read the [original project brief](docs/PROJECT_BRIEF.md) for the full vision, vi
 1. Read [README](README.md) for controls and architecture, [reference boundaries](docs/REFERENCES.md) for sourced dimensions and [progress](PROGRESS.md) for prior checks.
 2. Run `git status -sb`. Use Node 26 and npm 12. In a fresh checkout run `npm ci`, then `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Open [the studio](http://127.0.0.1:5173/).
 3. Select Emerald Open Heart and open Build summary. Expand NH38A dimensions & dial clearance. Enter 29.15 mm, close the dialog and reopen it. The active build should retain the diameter. Save the build and load it after a refresh to check persistence.
-4. Review the [implemented diameter contract](docs/specs/nh38-dial-diameter.md) before changing build data. The next [roadmap](ROADMAP.md) priority is to validate an actual NH38 build against supplier drawings.
+4. Review the [implemented diameter contract](docs/specs/nh38-dial-diameter.md) before changing build data. The next [roadmap](ROADMAP.md) priority is a visual audit. Collect NH38 supplier evidence in parallel.
 
 ## Coordinate work
 
@@ -40,6 +42,8 @@ Run these from a second terminal with the server running. The browser commands u
 npm test
 npm run build
 PW_CHANNEL=msedge npm run test:browser
+PW_CHANNEL=msedge node tests/artwork.mjs
+PW_CHANNEL=msedge node tests/foundation.mjs
 PW_CHANNEL=msedge node tests/performance.mjs
 git diff --check
 ```
