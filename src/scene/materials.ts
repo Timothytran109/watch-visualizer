@@ -2,10 +2,12 @@ import * as T from 'three'
 import type { Materials } from '../watch/shared'
 
 const alloys = { Steel:0xe1e5eb, 'Yellow gold':0xf6c375, 'Rose gold':0xefad91 }
-const roughness = { brushed:.315, satin:.235, polished:.105, dark:.3 }
+// The brushed value is divided by the 0.9 mean of its response map.
+const roughness = { brushed:.35, satin:.235, polished:.105, dark:.3 }
 
 // Long directional scratches with low amplitude and mipmaps for subpixel detail.
-function grain() {
+// The response variant is inverted: darker scratches scatter light more widely.
+function grain(response=false) {
   let seed=3456
   const rnd = () => (seed=Math.imul(seed,16807)>>>0)/4294967296
   const w=512,h=64, data=new Uint8Array(w*h*4)
@@ -14,7 +16,8 @@ function grain() {
     for(let y=0;y<h;y++){
       const i=(x+w*y)*4
       shade=.89*shade+.11*(.90+.10*rnd())
-      data[i]=data[i+1]=data[i+2]=Math.floor(255*(shade-.09*rnd()))
+      const value=shade-.09*rnd()
+      data[i]=data[i+1]=data[i+2]=Math.floor(255*(response?1.8-value:value))
       data[i+3]=255
     }
   }
@@ -30,7 +33,7 @@ function grain() {
 
 export function metals(): Materials {
   const cache=new Map<string,T.MeshStandardMaterial>()
-  let map:T.DataTexture|undefined
+  let map:T.DataTexture|undefined, response:T.DataTexture|undefined
   return {
     metal(type,finish='polished'){
       const id=type+finish
@@ -41,7 +44,8 @@ export function metals(): Materials {
           color:new T.Color(alloys[type]).multiplyScalar(finish==='dark'?.16:1),
           metalness:.99, roughness:roughness[finish],
           anisotropy:brushed?.48:0, anisotropyRotation:Math.PI/2,
-          map:brushed?(map??=grain()):null
+          map:brushed?(map??=grain()):null,
+          roughnessMap:brushed?(response??=grain(true)):null
         })
         cache.set(id,material)
       }

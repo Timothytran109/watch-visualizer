@@ -14,7 +14,9 @@ export function sapphire() {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `float grazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-       diffuseColor.a = opacity + 0.65 * pow(grazing, 3.0);
+       // Keep oblique views clear, then let only strong reflections gain a little coverage.
+       float glint = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
+       diffuseColor.a = opacity + 0.72 * pow(grazing, 4.0) + 0.1 * smoothstep(0.8, 2.4, glint);
        #include <opaque_fragment>`
     )
   }
