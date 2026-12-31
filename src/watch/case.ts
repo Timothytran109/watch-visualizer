@@ -134,6 +134,53 @@ function crown(root:T.Group,d:Dims,m:Materials,metal:Metal) {
   group.add(stamp)
 }
 
+type ChapterFinish = Exclude<NonNullable<Config['chapterRing']>,'Original'>
+const chapterColors:Record<ChapterFinish,[base:string,ink:string]> = {
+  Black:['#101215','#e9e7df'],
+  Silver:['#c3c7ca','#15181b'],
+  Blue:['#17325f','#eef1f4']
+}
+
+/** Thin insert on the rehaut slope. It stays outside the dial radius and
+ * ends .12 mm below the crystal. Original keeps the bare metal rehaut. */
+function createChapterRing(c:Config,d:Dims) {
+  const group = new T.Group()
+  group.name = 'Chapter ring'
+  if(!c.chapterRing || c.chapterRing==='Original') return group
+  const [base,ink] = chapterColors[c.chapterRing]
+  const a = d.dialR
+  const surface = {roughness:.5,metalness:.3}
+
+  // U runs around the ring from 6 o'clock. Canvas top is the dial edge.
+  const canvas = document.createElement('canvas')
+  canvas.width = 4096
+  canvas.height = 128
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = base
+  ctx.fillRect(0,0,4096,128)
+  ctx.fillStyle = ink
+  ctx.fillRect(0,8,4096,4)
+  // Draw both ends so the 6 o'clock mark is complete across the seam.
+  for(let i=0;i<=60;i++) {
+    const width = i%5 ? 5 : 13
+    ctx.fillRect(i/60*4096-width/2,8,width,i%5?56:92)
+  }
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.wrapS = T.RepeatWrapping
+  map.anisotropy = 8
+
+  // Match the rehaut's 144 segments to keep the narrow gap uniform.
+  const face = new T.LatheGeometry([
+    new T.Vector2(a+.515,2.08),new T.Vector2(a+.035,.24)
+  ],144).rotateX(Math.PI/2)
+  group.add(new T.Mesh(face,new T.MeshStandardMaterial({...surface,map})))
+  turn(group,new T.MeshStandardMaterial({...surface,color:base}),[
+    [a+.035,.24],[a+.07,.24],[a+.55,2.08],[a+.515,2.08]
+  ])
+  return group
+}
+
 export function createCase(c:Config,d:Dims,m:Materials):Assembly {
   const root = new T.Group()
   const metal = c.caseMetal==='Two-tone' ? 'Steel' : c.caseMetal
@@ -164,14 +211,16 @@ export function createCase(c:Config,d:Dims,m:Materials):Assembly {
   ])
   ring(rehaut,bright,a+.018,.042,.117)
   ring(rehaut,shadow,b-.064,.045,2.186)
+  const chapterRing = createChapterRing(c,d)
 
   const bezel = createBezel(c,d,m)
   const crystal = createCrystal(c,d)
   const {movement,rotor,back,animate} = createMovement(c,d,m)
-  root.add(rehaut,bezel,crystal,movement,rotor,back)
+  root.add(rehaut,chapterRing,bezel,crystal,movement,rotor,back)
   root.name = 'Case assembly'
   return {root,update:(_seconds,_night,explode,elapsed)=>{
     rehaut.position.z = 5*explode
+    chapterRing.position.z = 8*explode
     bezel.position.z = 15*explode
     crystal.position.z = 23*explode
     movement.position.z = -7*explode
