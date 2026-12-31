@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw, Upload } from 'lucide-react'
 import { prepareArtwork } from '../artwork'
-import { hasDate, chapterRings, caseShapes, dialLabel, type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
+import { hasDate, chapterRings, caseShapes, crownPositions, insertMaterials, insertScales, insertColors, dialLabel, type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
 import { Choice, Swatches, Color, Toggle, Slider, Tool } from './controls'
 
 const groups=['Case & bezel','Dial','Hands','Indices','Bracelet','Crystal','Movement','Lume','Branding'] as const
@@ -68,15 +68,53 @@ function DialArtwork({c,patch}:{c:Config,patch:Change}){
   </>
 }
 
+const isSoftStrap=(c:Config)=>c.bracelet==='Leather'||c.bracelet==='Rubber'||c.bracelet==='NATO'
+
+function InsertControls({c,patch}:{c:Config,patch:Change}){
+  const primary=c.insertColor??'#12141a'
+  const second=c.insertSecond
+  return <>
+    <Swatches label="Insert color" colors={insertColors} value={primary} onChange={insertColor=>patch({insertColor})}/>
+    <Color label="Custom primary insert" value={primary} onChange={insertColor=>patch({insertColor})}/>
+    <Toggle label="Two-tone insert" value={second!==undefined} onChange={on=>patch({
+      insertSecond:on?Object.values(insertColors).find(hex=>hex!==primary)??'#a62b35':undefined
+    })}/>
+    {second!==undefined&&<>
+      <Swatches label="Second insert color" colors={insertColors} value={second} onChange={insertSecond=>patch({insertSecond})}/>
+      <Color label="Custom secondary insert" value={second} onChange={insertSecond=>patch({insertSecond})}/>
+      <p className="note">The first color fills the top half. The second color fills the bottom half.</p>
+    </>}
+    <Choice label="Insert material" items={insertMaterials} value={c.insertMaterial??'Ceramic'} onChange={insertMaterial=>patch({insertMaterial})}/>
+    <Choice label="Insert scale" items={insertScales} value={c.insertScale??'Elapsed'} onChange={insertScale=>patch({insertScale})}/>
+  </>
+}
+
+function Taper({c,patch}:{c:Config,patch:Change}){
+  // The thumb rests at the midpoint while the original taper is active.
+  return <>
+    <label className="field slider"><span className="label">Taper<span>{c.taper===undefined?'Original':c.taper+' mm'}</span></span>
+      <input type="range" aria-label="Taper" aria-valuetext={c.taper===undefined?'Original':c.taper+' mm'} min={0} max={6} step={1} value={c.taper??3}
+        onChange={e=>patch({taper:Number(e.target.value)})}
+        onPointerUp={e=>{if(c.taper===undefined)patch({taper:Number(e.currentTarget.value)})}}/>
+    </label>
+    {c.taper!==undefined&&<button type="button" className="outline" onClick={()=>patch({taper:undefined})}>Use original taper</button>}
+    <p className="note">Total width reduction from the lugs to the clasp.</p>
+  </>
+}
+
 function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:Change,night:boolean,toggleNight:()=>void}){
   switch(group){
     case 'Case & bezel':return <>
       <Choice label="Case shape" items={caseShapes} value={c.caseShape??'Classic'} onChange={caseShape=>patch({caseShape})}/>
       <Choice label="Diameter" value={c.size} items={sizes} unit=" mm" onChange={size=>patch({size})}/>
       <Alloy label="Case metal" value={c.caseMetal} dual onChange={caseMetal=>patch({caseMetal})}/>
+      <Choice label="Crown position" items={crownPositions} unit=" o'clock" value={c.crownPosition??3} onChange={crownPosition=>patch({crownPosition})}/>
+      <Toggle label="Crown guards" value={c.crownGuards??false} onChange={crownGuards=>patch({crownGuards})}/>
+      <p className="note">Crown positions are illustrative. The dial openings do not move.</p>
       <Choice label="Bezel" value={c.bezel} items={bezels} onChange={bezel=>patch({bezel})}/>
       <Choice label="Chapter ring" items={chapterRings} value={c.chapterRing??'Original'} onChange={chapterRing=>patch({chapterRing})}/>
       <Alloy label="Bezel metal" value={c.bezelMetal} onChange={bezelMetal=>patch({bezelMetal})}/>
+      {c.bezel==='Dive'&&<InsertControls c={c} patch={patch}/>}
     </>
     case 'Dial':return <>
       <Swatches label="Dial color" colors={dials} custom value={c.dial} onChange={dial=>patch({dial,...(c.ink===inkFor(c.dial)?{ink:inkFor(dial)}:{})})}/>
@@ -86,6 +124,10 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
     case 'Hands':return <>
       <Choice label="Style" items={hands} value={c.hands} onChange={hands=>patch({hands})}/>
       <Alloy label="Hour and minute" value={c.handMetal} onChange={handMetal=>patch({handMetal})}/>
+      <Toggle label="Custom hour color" value={c.hourColor!==undefined} onChange={on=>patch({hourColor:on?c.secondColor:undefined})}/>
+      {c.hourColor!==undefined&&<Color label="Hour enamel" value={c.hourColor} onChange={hourColor=>patch({hourColor})}/>}
+      <Toggle label="Custom minute color" value={c.minuteColor!==undefined} onChange={on=>patch({minuteColor:on?c.secondColor:undefined})}/>
+      {c.minuteColor!==undefined&&<Color label="Minute enamel" value={c.minuteColor} onChange={minuteColor=>patch({minuteColor})}/>}
       <Color label="Seconds hand" value={c.secondColor} onChange={secondColor=>patch({secondColor})}/>
     </>
     case 'Indices':return <>
@@ -94,11 +136,12 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
     </>
     case 'Bracelet':return <>
       <Choice label="Style" items={straps} value={c.bracelet} onChange={bracelet=>patch({bracelet})}/>
-      {c.bracelet==='Leather'?<>
-        <Swatches label="Leather shades" colors={leathers} value={c.leather} onChange={leather=>patch({leather})}/>
-        <Color label="Leather color" value={c.leather} onChange={leather=>patch({leather})}/>
-      </>:<Alloy label="Center links" value={c.centerMetal} onChange={centerMetal=>patch({centerMetal})}/>}
-      <Alloy label={c.bracelet==='Leather'?'Clasp':'Outer links'} value={c.outerMetal} onChange={outerMetal=>patch({outerMetal})}/>
+      {isSoftStrap(c)?<>
+        <Swatches label={c.bracelet==='Leather'?'Leather shades':'Strap shades'} colors={leathers} value={c.leather} onChange={leather=>patch({leather})}/>
+        <Color label={c.bracelet==='Leather'?'Leather color':'Strap color'} value={c.leather} onChange={leather=>patch({leather})}/>
+      </>:c.bracelet!=='Mesh'&&<Alloy label="Center links" value={c.centerMetal} onChange={centerMetal=>patch({centerMetal})}/>}
+      <Alloy label={isSoftStrap(c)?'Clasp':c.bracelet==='Mesh'?'Mesh metal':'Outer links'} value={c.outerMetal} onChange={outerMetal=>patch({outerMetal})}/>
+      <Taper c={c} patch={patch}/>
     </>
     case 'Crystal':return <>
       <Choice label="Sapphire profile" items={crystals} value={c.crystal} onChange={crystal=>patch({crystal})}/>

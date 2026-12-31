@@ -125,6 +125,86 @@ function stone(ctx:CanvasRenderingContext2D,r:number) {
   ctx.restore()
 }
 
+// Interlocking metal lamellae follow three crystal directions.
+function meteorite(ctx:CanvasRenderingContext2D,r:number) {
+  const random = seeded(3571)
+  for(let i=0;i<1500;i++) {
+    ctx.save()
+    ctx.rotate(Math.floor(random()*3)*Math.PI/3+.22+(random()-.5)*.03)
+    const x = r*(random()*2-1), y = r*(random()*2-1)
+    const length = r*(.1+random()**2*.75), width = .05+random()**2*.3
+    ctx.globalAlpha = .07+random()*.15
+    ctx.fillStyle = random()<.55?'#f7f8fa':'#0b0d12'
+    ctx.fillRect(x-length/2,y,length,width)
+    ctx.globalAlpha = .25
+    ctx.fillStyle = '#0b0d12'
+    ctx.fillRect(x-length/2,y+width,length,.022)
+    ctx.restore()
+  }
+}
+
+// Broad, curved growth layers. The shader adds the angle-dependent color.
+function pearl(ctx:CanvasRenderingContext2D,r:number) {
+  const random = seeded(6121)
+  const tones = ['#ffffff','#f3c9dc','#bfe6e0','#2a2540']
+  ctx.save()
+  ctx.lineCap = 'round'
+  for(let i=0;i<420;i++) {
+    const x = r*(random()*2.4-1.2), y = r*(random()*2.4-1.2)
+    const length = r*(.2+random()*.7), bend = r*(random()-.5)*.5
+    ctx.globalAlpha = .025+random()*.065
+    ctx.lineWidth = r*(.004+random()**2*.07)
+    ctx.strokeStyle = tones[Math.floor(random()*tones.length)]
+    ctx.beginPath()
+    ctx.moveTo(x-length/2,y-length*.2)
+    ctx.quadraticCurveTo(x+bend,y+bend,x+length/2,y+length*.25)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+// Fired glass is lighter at the center and pools darker near the edge.
+function enamel(ctx:CanvasRenderingContext2D,r:number) {
+  const pool = ctx.createRadialGradient(0,0,0,0,0,r)
+  pool.addColorStop(0,'rgba(255,253,245,.12)')
+  pool.addColorStop(.6,'rgba(255,253,245,.03)')
+  pool.addColorStop(1,'rgba(12,8,16,.2)')
+  ctx.fillStyle = pool
+  ctx.fillRect(-r,-r,2*r,2*r)
+}
+
+// Dense copper and silver flakes over a deep glass ground.
+function aventurine(ctx:CanvasRenderingContext2D,r:number) {
+  const random = seeded(8513)
+  ctx.save()
+  ctx.fillStyle = 'rgba(4,5,14,.3)'
+  ctx.fillRect(-r,-r,2*r,2*r)
+  for(let i=0;i<15000;i++) {
+    const a = random()*tau, d = r*Math.sqrt(random())
+    const size = .028+random()**5*.07
+    ctx.globalAlpha = .15+random()**2*.75
+    ctx.fillStyle = random()<.6?'#e8ae72':'#e6f0ff'
+    ctx.fillRect(d*Math.cos(a),d*Math.sin(a),size,size)
+  }
+  ctx.restore()
+}
+
+// Diagonal bridge stripes for the skeleton plate.
+function stripes(ctx:CanvasRenderingContext2D,r:number) {
+  const step = r/8
+  ctx.save()
+  ctx.rotate(.5)
+  for(let i=-12;i<12;i++) {
+    const x = i*step
+    const shade = ctx.createLinearGradient(x,0,x+step,0)
+    shade.addColorStop(0,'rgba(255,255,255,.22)')
+    shade.addColorStop(1,'rgba(8,8,12,.18)')
+    ctx.fillStyle = shade
+    ctx.fillRect(x,-1.5*r,step,3*r)
+  }
+  ctx.restore()
+}
+
 // A smooth minute-track surround frames the engine-turned central field.
 function chapterBorder(ctx:CanvasRenderingContext2D,r:number) {
   for(const [radius,stroke] of [[.883,'#140d0955'],[.887,'#fffbe8aa'],[.895,'#140d0966']] as const) {
@@ -173,7 +253,12 @@ export function dialPrint(c:Config,r:number) {
   if (c.finish === 'Stardust') stardust(ctx,r)
   if (c.finish === 'Frost') frost(ctx,r)
   if (c.finish === 'Stone') stone(ctx,r)
-  if (c.finish === 'Guilloché') chapterBorder(ctx,r)
+  if (c.finish === 'Meteorite') meteorite(ctx,r)
+  if (c.finish === 'Mother of pearl') pearl(ctx,r)
+  if (c.finish === 'Enamel') enamel(ctx,r)
+  if (c.finish === 'Aventurine') aventurine(ctx,r)
+  if (c.finish === 'Skeleton') stripes(ctx,r)
+  if (c.finish === 'Guilloché' || c.finish === 'Waffle') chapterBorder(ctx,r)
   if (artwork && artwork.naturalWidth && artwork.naturalHeight) {
     const scale = 2*r*(c.artScale ?? 1)/Math.max(artwork.naturalWidth,artwork.naturalHeight)
     const width = artwork.naturalWidth*scale, height = artwork.naturalHeight*scale

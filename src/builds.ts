@@ -1,5 +1,5 @@
 import { isArtwork } from './artwork.ts'
-import { initial, chapterRings, caseShapes, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
+import { initial, insertMaterials, insertScales, crownPositions, chapterRings, caseShapes, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
 
 export type Part={name:string,price:string,url:string}
 export interface Build {
@@ -14,6 +14,7 @@ export const blankParts=():Part[]=>['Case','Movement','Dial','Hands','Crown','St
 export const starter:Build={...presets[0],parts:blankParts()}
 export const toFile=(b:Build)=>JSON.stringify({version:1,name:b.name,config:b.config,parts:b.parts,nh38DialDiameterMm:b.nh38DialDiameterMm},null,2)
 const options={
+  insertMaterial:insertMaterials,insertScale:insertScales,crownPosition:crownPositions,
   size:sizes,caseMetal:cases,bezel:bezels,bezelMetal:metals,finish:finishes,hands,indices:markers,
   handMetal:metals,indexMetal:metals,handPigment:pigments,handGlow:pigments,indexPigment:pigments,indexGlow:pigments,
   crystal:crystals,bracelet:straps,outerMetal:metals,centerMetal:metals,movement:movements,weekday:weekdays
@@ -21,6 +22,8 @@ const options={
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v)
 function valid(k:keyof Config,v:unknown):boolean{
   if(k in options)return (options[k as keyof typeof options] as readonly unknown[]).includes(v)
+  if(k==='crownGuards')return typeof v==='boolean'
+  if(k==='taper')return typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<=6
   if(k==='date')return typeof v==='number'&&Number.isInteger(v)&&v>=1&&v<=31
   if(k==='lume')return typeof v==='number'&&v>=0&&v<=2
   if(typeof initial[k]==='boolean')return typeof v==='boolean'
@@ -41,6 +44,12 @@ export function readBuild(value:unknown):Build {
   for(const k of Object.keys(config) as (keyof Config)[]){
     if(!valid(k,value.config[k]))throw Error('Invalid setting: '+k)
     Object.assign(config,{[k]:value.config[k]})
+  }
+  for(const k of ['insertMaterial','insertScale','insertColor','insertSecond','hourColor','minuteColor','crownPosition','crownGuards','taper'] as const){
+    const setting=value.config[k]
+    if(setting===undefined)continue
+    if(!valid(k,setting))throw Error('Invalid setting: '+k)
+    Object.assign(config,{[k]:setting})
   }
   const {caseShape,gmtOffset,manualSecondary}=value.config
   if(manualSecondary!==undefined){

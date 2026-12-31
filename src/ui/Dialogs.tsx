@@ -3,7 +3,7 @@ import { FitGuide, NH38Reference } from './FitGuide'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import { Copy, Pencil, Trash2, Upload, Download, X, ExternalLink, ArrowRight } from 'lucide-react'
 import { type Saved, type Build, diameterError, download, parseFile, toFile, total, isLink, validPrice } from '../builds'
-import { hasDate, colorName } from '../config'
+import { hasDate, colorName, insertColors } from '../config'
 import { dimensions } from '../watch/shared'
 import { Tool, Swatch } from './controls'
 
@@ -17,6 +17,7 @@ export function Modal({title,close,children}:{title:string,close:()=>void,childr
     <div className="modalBody"><div className="modalTop"><h2>{title}</h2><Tool label="Close" action={close}><X/></Tool></div>{children}</div>
   </dialog>
 }
+const insertName=(hex:string)=>Object.keys(insertColors).find(k=>insertColors[k]===hex)??hex.toUpperCase()
 export type Dialog='Wrist fit estimate'|'Save build'|'My builds'|'Build summary'|'Parts list'|'Reset design'
 interface Props {
   dialog:Dialog
@@ -36,9 +37,18 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
   const c=build.config,d=dimensions(c)
   const summary=[
     ['Case',c.size+' mm · '+(c.caseShape??'Classic')+' · '+c.caseMetal],['Bezel',c.bezel+' · '+c.bezelMetal],
+    ...(c.bezel==='Dive'?[
+      ['Insert color',insertName(c.insertColor??'#12141a')+(c.insertSecond?' / '+insertName(c.insertSecond):'')],
+      ['Insert',(c.insertMaterial??'Ceramic')+' · '+(c.insertScale??'Elapsed')]
+    ]:[]),
+    ['Crown',(c.crownPosition??3)+" o'clock"+(c.crownGuards?' · Guards':'')],
     ['Chapter ring',c.chapterRing??'Original'],
     ['Dial',colorName(c)+' · '+c.finish],['Hands',c.hands+' · '+c.handMetal],
-    ['Indices',c.indices+' · '+c.indexMetal],['Bracelet',c.bracelet+(c.bracelet==='Leather'?'':' · '+c.outerMetal+' / '+c.centerMetal)],
+    ...(c.hourColor||c.minuteColor?[['Hand enamel',[
+      c.hourColor&&'Hour '+c.hourColor.toUpperCase(),c.minuteColor&&'Minute '+c.minuteColor.toUpperCase()
+    ].filter(Boolean).join(' · ')]]:[]),
+    ['Indices',c.indices+' · '+c.indexMetal],['Bracelet',c.bracelet+(['Leather','Rubber','NATO'].includes(c.bracelet)?'':' · '+c.outerMetal+(c.bracelet==='Mesh'?'':' / '+c.centerMetal))],
+    ['Taper',c.taper===undefined?'Original':c.taper+' mm'],
     ['Crystal',c.crystal+' sapphire'+(c.magnifier&&hasDate(c)?' · lens':'')],
     ['Movement',c.movement+' · '+(c.movement==='NH34'?'Date · GMT '+(c.gmtOffset??0)+' h':!hasDate(c)?(c.movement==='NH38'&&c.openHeart?'Open heart':'No date'):c.movement==='NH36'?'Day and date':'Date')],
     ['Lume (hands / indices)',c.handGlow+' / '+c.indexGlow],

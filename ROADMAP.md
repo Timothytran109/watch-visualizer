@@ -12,6 +12,6 @@ Follow the [master phase sequence](docs/specs/vellune-master.md). Continue Phase
 - Local dial image upload, replacement, scale, rotation and removal with embedded PNG storage.
 
 - [NH38 dial diameter persistence](docs/specs/nh38-dial-diameter.md) supports design history, local saves and version 1 JSON.
-- 13 presets, 15 dial colors, 8 finishes, 4 chapter ring options and live local time on launch.
+- 13 presets, 15 dial colors, 14 finishes, 4 chapter ring options and live local time on launch.
 
 See the [lead handoff](HANDOFF.md) for integration and verification.
