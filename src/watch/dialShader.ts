@@ -49,12 +49,15 @@ export function dialMaterial(c:Config, ink:HTMLCanvasElement) {
   const lacquer = c.finish === 'Lacquer'
   const engraved = c.finish === 'Guilloché'
   const linen = c.finish === 'Linen'
+  const stardust = c.finish === 'Stardust'
+  const frost = c.finish === 'Frost'
+  const stone = c.finish === 'Stone'
   const material = new MeshPhysicalMaterial({
     map: printedTexture(ink),
     color: 0xffffff,
-    roughness: sun ? 0.54 : lacquer ? 0.26 : engraved ? 0.4 : linen ? 0.6 : 0.85,
-    metalness: sun ? 0.47 : engraved ? 0.5 : linen ? 0.29 : 0.02,
-    clearcoat: lacquer ? 0.58 : 0,
+    roughness: sun ? 0.54 : lacquer ? 0.26 : engraved ? 0.4 : linen ? 0.6 : stardust ? 0.42 : frost ? 0.72 : stone ? 0.5 : 0.85,
+    metalness: sun ? 0.47 : engraved ? 0.5 : linen ? 0.29 : stardust ? 0.35 : frost ? 0.22 : 0.02,
+    clearcoat: lacquer ? 0.58 : stardust ? 0.3 : stone ? 0.35 : 0,
     clearcoatRoughness: 0.12,
   })
   material.customProgramCacheKey = () => 'vellune-'+c.finish
