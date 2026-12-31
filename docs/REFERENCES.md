@@ -16,3 +16,16 @@ The generic moving rotor, gears, balance and exploded stack are visual aids. The
 - [Rolex configuration](https://www.rolex.com/watches/configure) and [Porsche configuration](https://configurator.porsche.com/) informed the separation of product and controls.
 - [Laco sunburst dials](https://www.laco.de/en/magazin/sunburst-dial), [reflective product photography](https://thesocieties.net/blog/2023/10/03/how-to-photograph-shiny-and-reflective-objects/), [Three.js physical material](https://threejs.org/docs/pages/MeshPhysicalMaterial.html) and [environment filtering](https://threejs.org/docs/pages/PMREMGenerator.html) informed the shading.
 - All watch geometry, the Vellune symbol, texture generation and lighting were created for this application. No third-party watch models, photography, manufacturer logos or environment images are distributed. Runtime library and font notices are in public/THIRD_PARTY_NOTICES.txt.
+
+## Phase 1 parts study
+
+The supplied [Lucius Atelier catalog](https://luciusatelier.com/) informed four independent controls and three NH38 combinations. These are original approximations of surface effects. No catalog photos, branding or assets are included.
+
+| Supplier example | Vellune interpretation | Limit |
+| --- | --- | --- |
+| [Stardust open heart](https://luciusatelier.com/blogs/news/stardust-v3-open-heart) | Celestial Blue has a dark dial with seeded reflective specks | Specks are baked into the dial color map |
+| [Snowflake open heart](https://luciusatelier.com/collections/bestsellers/products/snowflake-dial-open-heart) | Glacier White uses fine multidirectional strokes | Grain has no physical height |
+| [Turquoise open heart](https://luciusatelier.com/products/turquoise-crystal-dial-open-heart) | Mineral Coast has tinted mineral clouds and veins | No stone layer thickness or cut edge is modeled |
+| [Marked silver chapter ring](https://luciusatelier.com/products/skx013-brushed-silver-chapter-ring-black-markers-ultra-thin-edition) | A removable sloped insert carries 60 minute marks | Scaled to the virtual case. No SKX or supplier fit guarantee |
+
+The supplier examples establish visual direction only. Confirm exact case variant, dial diameter, thickness, ring seat, hand stack and movement before selecting parts for a physical build.

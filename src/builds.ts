@@ -1,5 +1,5 @@
 import { isArtwork } from './artwork.ts'
-import { initial, caseShapes, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
+import { initial, chapterRings, caseShapes, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
 
 export type Part={name:string,price:string,url:string}
 export interface Build {
@@ -46,6 +46,12 @@ export function readBuild(value:unknown):Build {
   if(manualSecondary!==undefined){
     if(typeof manualSecondary!=='string'||manualSecondary.length>24)throw Error('Invalid manual dial text.')
     config.manualSecondary=manualSecondary
+  }
+  if(value.config.chapterRing!==undefined){
+    const selected=value.config.chapterRing
+    const ring=chapterRings.find(item=>item===selected)
+    if(!ring)throw Error('Invalid chapter ring.')
+    config.chapterRing=ring
   }
   if(caseShape!==undefined){
     const shape=caseShapes.find(item=>item===caseShape)

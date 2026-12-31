@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw, Upload } from 'lucide-react'
 import { prepareArtwork } from '../artwork'
-import { hasDate, caseShapes, dialLabel, type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
+import { hasDate, chapterRings, caseShapes, dialLabel, type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
 import { Choice, Swatches, Color, Toggle, Slider, Tool } from './controls'
 
 const groups=['Case & bezel','Dial','Hands','Indices','Bracelet','Crystal','Movement','Lume','Branding'] as const
@@ -75,6 +75,7 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
       <Choice label="Diameter" value={c.size} items={sizes} unit=" mm" onChange={size=>patch({size})}/>
       <Alloy label="Case metal" value={c.caseMetal} dual onChange={caseMetal=>patch({caseMetal})}/>
       <Choice label="Bezel" value={c.bezel} items={bezels} onChange={bezel=>patch({bezel})}/>
+      <Choice label="Chapter ring" items={chapterRings} value={c.chapterRing??'Original'} onChange={chapterRing=>patch({chapterRing})}/>
       <Alloy label="Bezel metal" value={c.bezelMetal} onChange={bezelMetal=>patch({bezelMetal})}/>
     </>
     case 'Dial':return <>

@@ -10,7 +10,7 @@ Improve dial depth, finish separation and optics on the original open-heart buil
 2. A separate chapter ring offers Original, Black, Silver and Blue with a printed minute track on alternate rings. Preserve crystal, hand and aperture clearance across all sizes and exploded mode.
 3. Improve NH38 aperture contact shading and balance finishing without changing its center, motion or the closed dial.
 4. Refine surface response on brushed metal and sapphire. Preserve legibility and existing optical features without extra render passes.
-5. Controls, summary and version 1 persistence cover the options. Verify old saves, malformed fields and exports. Compare fixed Edge views and frame pacing with the foundation build. Record remaining risks.
+5. Hands run from local time by default. Preserve the fixed photography pose. Controls, summary and version 1 persistence cover the options. Verify old saves, malformed fields and exports. Compare fixed Edge views and frame pacing with the foundation build. Record remaining risks.
 
 ## Real-result check
 

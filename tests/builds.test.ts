@@ -96,3 +96,14 @@ test('hand-wound defaults and calendar visibility follow the selected movement',
     assert.equal(hasDate({...initial,movement}),['NH35','NH36','NH34'].includes(movement))
   }
 })
+
+test('chapter ring is optional for legacy designs and strictly validated when supplied',()=>{
+  assert.equal(parseFile(toFile(starter)).config.chapterRing,undefined)
+  for(const chapterRing of ['Black','Silver','Blue','Original'] as const){
+    const build={...starter,config:{...initial,chapterRing}}
+    assert.deepEqual(parseFile(toFile(build)),build)
+  }
+  for(const chapterRing of [null,0,'Gold',{},false]){
+    assert.throws(()=>readBuild({...starter,config:{...initial,chapterRing}}),/chapter ring/)
+  }
+})

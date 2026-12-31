@@ -1,5 +1,6 @@
 export const weekdays = ['MON','TUE','WED','THU','FRI','SAT','SUN'] as const
 export const movements = ['NH35','NH36','NH38','NH34','Manual'] as const
+export const chapterRings = ['Original','Black','Silver','Blue'] as const
 export const caseShapes = ['Classic','Cushion','Octagonal'] as const
 export function hasDate(c:Config){
   return c.movement!=='NH38' && c.movement!=='Manual'
@@ -16,7 +17,7 @@ export const pigments = ['Blue', 'Green', 'Yellow', 'Vintage cream'] as const
 export const sizes = [36,39,40,41] as const
 export const cases = [...metals, 'Two-tone'] as const
 export const bezels = ['Fluted','Smooth','Dive'] as const
-export const finishes = ['Sunburst','Matte','Lacquer','Linen','Guilloché'] as const
+export const finishes = ['Sunburst','Matte','Lacquer','Linen','Guilloché','Stardust','Frost','Stone'] as const
 export const hands = ['Dauphine','Baton','Sword','Mercedes','Leaf','Pencil'] as const
 export const markers = ['Baton','Roman','Arabic'] as const
 export const straps = ['Jubilee','Oyster','Leather'] as const
@@ -24,6 +25,7 @@ export const crystals = ['Flat','Double dome'] as const
 export type Metal = typeof metals[number]
 export type Pigment = typeof pigments[number]
 export interface Config {
+  chapterRing?:typeof chapterRings[number]
   caseShape?:typeof caseShapes[number]
   gmtOffset?:number
   manualSecondary?:string
@@ -72,7 +74,7 @@ export const initial: Config = {
 
 export const dials:Record<string,string> = {
   Champagne:initial.dial, Silver:'#bfc3ca', White:'#f7f6f2', Black:'#191b20', Navy:'#123965',
-  'Ice blue':'#88c4da', Forest:'#14533c', Burgundy:'#792b3d', Cream:'#e4d8b7',
+  Turquoise:'#3ebbb4','Ice blue':'#88c4da', Forest:'#14533c', Burgundy:'#792b3d', Cream:'#e4d8b7',
   'Deep teal':'#075b61', Copper:'#ce8053', 'Royal purple':'#553279', Salmon:'#ebae96', Slate:'#4c5663'
 }
 export const leathers = {
@@ -107,7 +109,10 @@ export const presets = [
     movement:'NH38',openHeart:true,size:36,dial:dials['Royal purple'],finish:'Lacquer',hands:'Baton',
     handMetal:'Rose gold',indexMetal:'Rose gold',bezelMetal:'Rose gold',centerMetal:'Rose gold',
     secondColor:'#df9778',handGlow:'Blue',indexGlow:'Vintage cream'
-  })
+  }),
+  preset('Celestial Blue',{...silver,movement:'NH38',size:39,dial:'#10244c',finish:'Stardust',chapterRing:'Blue',bezel:'Smooth',secondColor:'#f0bd61'}),
+  preset('Glacier White',{...silver,movement:'NH38',size:36,dial:dials.White,finish:'Frost',chapterRing:'Silver',bezel:'Smooth',secondColor:'#164698',bracelet:'Oyster'}),
+  preset('Mineral Coast',{...silver,movement:'NH38',size:40,dial:dials.Turquoise,finish:'Stone',chapterRing:'Black',bezel:'Smooth',secondColor:'#252527',bracelet:'Leather',leather:leathers.Onyx})
 ]
 function pick<T>(items:readonly T[]):T {return items[Math.floor(Math.random()*items.length)]}
 export function randomDesign(current:Config):Config{

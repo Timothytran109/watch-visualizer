@@ -2,7 +2,7 @@
 
 The app is a working, local React and Three.js watch configurator. The immediate user goal is to plan a real NH38 build in Microsoft Edge. Preserve the 36 mm Champagne Classic default and the existing NH35 and NH36 designs.
 
-Read the [master specification](docs/specs/vellune-master.md) for current decisions. Check the [Phase 0 criteria](docs/specs/phase-0.md), [workflow](.workflow/HANDOFF.md) and latest progress entry before starting a task.
+Read the [master specification](docs/specs/vellune-master.md) for current decisions. Check the [Phase 1 criteria](docs/specs/phase-1.md), [workflow](.workflow/HANDOFF.md) and latest progress entry before starting a task.
 
 ## Original vision
 
@@ -43,6 +43,7 @@ npm test
 npm run build
 PW_CHANNEL=msedge npm run test:browser
 PW_CHANNEL=msedge node tests/artwork.mjs
+PW_CHANNEL=msedge node tests/phase1.mjs
 PW_CHANNEL=msedge node tests/foundation.mjs
 PW_CHANNEL=msedge node tests/performance.mjs
 git diff --check

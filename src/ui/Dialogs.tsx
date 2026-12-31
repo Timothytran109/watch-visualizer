@@ -36,6 +36,7 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
   const c=build.config,d=dimensions(c)
   const summary=[
     ['Case',c.size+' mm · '+(c.caseShape??'Classic')+' · '+c.caseMetal],['Bezel',c.bezel+' · '+c.bezelMetal],
+    ['Chapter ring',c.chapterRing??'Original'],
     ['Dial',colorName(c)+' · '+c.finish],['Hands',c.hands+' · '+c.handMetal],
     ['Indices',c.indices+' · '+c.indexMetal],['Bracelet',c.bracelet+(c.bracelet==='Leather'?'':' · '+c.outerMetal+' / '+c.centerMetal)],
     ['Crystal',c.crystal+' sapphire'+(c.magnifier&&hasDate(c)?' · lens':'')],

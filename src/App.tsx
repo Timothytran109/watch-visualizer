@@ -11,6 +11,15 @@ import { Tool, Choice, Color, Slider, Swatch, Toggle } from './ui/controls'
 import { Dialogs, type Dialog } from './ui/Dialogs'
 
 type Menu='presets'|'lighting'|'camera'|'time'|'explosion'
+function LocalTime(){
+  const [now,setNow]=useState(()=>new Date())
+  useEffect(()=>{
+    const id=setInterval(()=>setNow(new Date()),1000)
+    return ()=>clearInterval(id)
+  },[])
+  return <div className="label">Local time <time>{now.toLocaleTimeString()}</time></div>
+}
+
 export function App(){
   const [history,setHistory]=useState({past:[] as Build[],current:starter,future:[] as Build[]})
   const {current:build,past,future}=history
@@ -149,7 +158,8 @@ export function App(){
             <button onClick={()=>go('Perspective')}><Scan/>Reset camera</button></>}
           {menu==='time'&&<>
             <Toggle label="Live local time" value={live} onChange={live=>update({live})}/>
-            <label className="textField">Displayed time<input type="time" value={session.time} onChange={e=>{if(e.target.value)update({time:e.target.value,live:false})}}/></label>
+            {live&&<LocalTime/>}
+            <label className="textField">Fixed time<input type="time" value={session.time} onChange={e=>{if(e.target.value)update({time:e.target.value,live:false})}}/></label>
             <button className="outline" onClick={()=>update({live:false,time:'10:10'})}>Photography · 10:10</button>
           </>}
           {menu==='explosion'&&<>

@@ -52,3 +52,30 @@ Node 26.14.0, npm 12.2.3, headless Edge 159.0.4402.72 on Apple M2 Metal. All 11 
 The final production preview passed the Edge foundation suite with no console warnings or errors. It exercised all four case sizes, movement switching, independent Manual text, save and reload, JSON round trips, a 3200-pixel PNG and the 390-pixel viewport. Visual inspection showed the GMT numeral clear of the date lens at 36, 40 and 41 mm. The Manual back had no rotor and clearing the secondary text removed its underline.
 
 [GMT macro](docs/screenshots/foundation-octagonal-gmt-macro.png) · [Manual back](docs/screenshots/foundation-cushion-manual-back.png) · [Cleared caption](docs/screenshots/foundation-manual-no-caption.png) · [Narrow viewport](docs/screenshots/foundation-mobile.png)
+
+## Phase 1 | First visual study
+
+The [spec](docs/specs/phase-1.md) covers the first pass. The tstack planner assigned four parallel rendering tasks and one integration task. Four Opus 5.6 Medium workers returned changes in isolated worktrees. All four claim range checks passed. A separate Opus review prompted matched narrow and lighting captures. The roughness data texture retains Three's default non-color interpretation.
+
+The watch now starts on the device clock. The display time menu shows local time, supports a fixed time and retains the photography pose. Frame checks on the stationary default camera found motion in live mode and identical frames in photography mode. The NH38 balance still moves independently.
+
+### Visual assessment
+
+Compare [the baseline](docs/screenshots/phase-1/before.png) and [the updated opening](docs/screenshots/phase-1/open.png). Both use Emerald Open Heart, Macro, Studio and 10:10 on Edge at 1440 × 940. The balance oscillates, so spoke angle varies. The outer track now falls into deeper shade and the ruby has a polished setting. Closing the dial removes the hardware and its shading. The face retains its original markings. Brushed response and sapphire coverage changed subtly in the bracelet and side views. The rear movement is unchanged.
+
+| Priority | Area | Score out of 3 | Follow-up |
+| --- | --- | --- | --- |
+| 1 | Balance, movement finishing and contact shadows | 1 | The rim reads more clearly. Bridge surfaces and the gear train still look flat. Compare with a real NH38 macro before revising them |
+| 2 | Metal, case seams and bracelet | 2 | Distinct highlights remain on alternate links. Check end-link seating and scratch direction against a physical sample |
+| 3 | Dial, typography and sapphire | 2 | Markings remain legible. [Stardust](docs/screenshots/phase-1/Stardust.png) is static. Check grazing highlights and [ring markings](docs/screenshots/phase-1/ring-Silver.png) at oblique angles |
+| 4 | Proportions and lume | 2 | The overall silhouette and darkness preview are consistent. No measured emission or dimensional match |
+
+These are provisional visual judgments. A score of 3 requires a matched reference. See [supplier references](docs/REFERENCES.md) for the design boundaries. The [narrow viewport](docs/screenshots/phase-1/mobile-parts.png) uses desktop Edge at 390 × 844. Physical phone and supplier fit checks remain open.
+
+### Reproduction
+
+Serve foundation d42c954 and the current production build on separate local ports. Run the current tests/phase1.mjs with URL pointing to the foundation and the --baseline flag, then target the current build without the flag. Compare test-results/before and test-results/after. Run tests/performance.mjs separately on each origin with PW_CHANNEL=msedge.
+
+On Apple M2 Metal, production preview, 1280 × 800 viewport and 1227 × 980 buffer, the rotating default watch delivered 60.0 callbacks per second on both versions. The p95 interval was 16.8 ms before and 16.7 ms after over 100 samples following 20 warmup frames. The new default runs live. This short sample does not establish a speed improvement or measure idle power.
+
+All 12 unit tests, the production build and the Edge browser, foundation, artwork and Phase 1 suites passed. The preset test now distinguishes both Glacier names. Creating a comparison checkout inside the development tree triggered a Vite reload that interrupted two runs. An overlapping browser launch also timed out. The production suites passed in isolation. The main minified bundle still triggers the Vite warning at about 932 kB.
