@@ -6,8 +6,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Config } from '../config'
 import type { Dims, Materials, Assembly } from './shared'
-import { fittedEnd, linkProfile } from './links'
-import { leatherStrap } from './leather'
+import { fittedEnd, linkProfile, riceBead, strapTaper } from './links'
+import { flexibleStrap, leatherStrap } from './leather'
 
 const yz=(y:number,z:number)=>new Vector3(0,y,z)
 
@@ -34,10 +34,13 @@ function batch(parent:Group,geometry:BufferGeometry,material:Material,poses:Matr
 function steelLinks(c:Config,d:Dims,m:Materials,path:CurvePath<Vector3>) {
   const half=new Group()
   const jubilee=c.bracelet==='Jubilee'
+  const rice=c.bracelet==='Beads of rice'
+  const taper=strapTaper(c)
   const length=path.getLength()
-  const rows=Math.round(length/(jubilee ? 3.42 : 5.78))
+  const rows=Math.round(length/(rice ? 3.2 : jubilee ? 3.42 : 5.78))
   const pitch=length/rows
-  const rails=jubilee ? [-.5,-.255,-.085,.085,.255,.5] : [-.5,-.22,.22,.5]
+  // The lane count must be odd so both outer lanes share one stagger.
+  const rails=rice ? [-.5,-.31,-.2214,-.1329,-.0443,.0443,.1329,.2214,.31,.5] : jubilee ? [-.5,-.255,-.085,.085,.255,.5] : [-.5,-.22,.22,.5]
   const brushed=m.metal(c.outerMetal,'brushed').clone()
   const polished=m.metal(c.centerMetal,'polished').clone()
   brushed.vertexColors=polished.vertexColors=true
@@ -53,7 +56,8 @@ function steelLinks(c:Config,d:Dims,m:Materials,path:CurvePath<Vector3>) {
   const widths=[outerWidth,centerWidth]
   const shapes=[
     linkProfile(outerWidth,pitch-.105,3.10,false),
-    linkProfile(centerWidth,pitch-.09,jubilee ? 3.38 : 3.23,jubilee)
+    rice ? riceBead(centerWidth,pitch-.05,3.1)
+      : linkProfile(centerWidth,pitch-.09,jubilee ? 3.38 : 3.23,jubilee)
   ]
   for(let lane=0;lane<rails.length-1;lane++) {
     const outer=lane===0 || lane===rails.length-2
@@ -67,7 +71,7 @@ function steelLinks(c:Config,d:Dims,m:Materials,path:CurvePath<Vector3>) {
       const t=terminal ? 1-.25/rows : (row+offset)/rows
       const point=path.getPoint(t)
       const tan=path.getTangent(t)
-      const width=nominalWidth-4*(1-(1-Math.min(1,t*1.5))**2)
+      const width=nominalWidth-taper*(1-(1-Math.min(1,t*1.5))**2)
       const x=(left+right)/2*width
       const pose=new Matrix4().makeRotationX(Math.atan2(tan.z,tan.y)).setPosition(point)
       const body=pose.clone().multiply(new Matrix4().makeTranslation(x,0,outer?0:.06))
@@ -107,7 +111,7 @@ function steelLinks(c:Config,d:Dims,m:Materials,path:CurvePath<Vector3>) {
 function clasp(c:Config,d:Dims,m:Materials) {
   const root=new Group()
   root.name='Folding clasp'
-  const width=d.lugWidth-3.35
+  const width=d.lugWidth-3.35+(4-strapTaper(c))
   const brushed=m.metal(c.outerMetal,'brushed'),bright=m.metal(c.outerMetal,'polished')
   const detail=m.metal(c.centerMetal,'polished')
   const shadow=m.metal(c.outerMetal,'dark')
@@ -146,8 +150,10 @@ export function createBracelet(c:Config,d:Dims,m:Materials):Assembly {
   const root=new Group()
   root.name=c.bracelet
   const isLeather=c.bracelet==='Leather'
-  const path=wristPath(d,isLeather)
-  const top=isLeather ? leatherStrap(c,d,path) : steelLinks(c,d,m,path)
+  const flexible=c.bracelet==='Rubber' || c.bracelet==='NATO' || c.bracelet==='Mesh'
+  const path=wristPath(d,isLeather || flexible)
+  const top=isLeather ? leatherStrap(c,d,path)
+    : flexible ? flexibleStrap(c,d,m,path) : steelLinks(c,d,m,path)
   const bottom=top.clone()
   bottom.rotation.z=Math.PI
   const buckle=clasp(c,d,m)
