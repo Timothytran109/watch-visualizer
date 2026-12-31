@@ -1,3 +1,4 @@
+import { loadArtwork } from './artwork'
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Grid2X2, Redo2, Undo2, ChevronDown, Check, Sun, Moon, Camera, Maximize, Minimize, Box, Rotate3D, Layers, Minus, Plus, Clock3, Scan, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
 import { presets, randomDesign, type Config } from './config'
@@ -10,6 +11,15 @@ import { Tool, Choice, Color, Slider, Swatch, Toggle } from './ui/controls'
 import { Dialogs, type Dialog } from './ui/Dialogs'
 
 type Menu='presets'|'lighting'|'camera'|'time'|'explosion'
+function LocalTime(){
+  const [now,setNow]=useState(()=>new Date())
+  useEffect(()=>{
+    const id=setInterval(()=>setNow(new Date()),1000)
+    return ()=>clearInterval(id)
+  },[])
+  return <div className="label">Local time <time>{now.toLocaleTimeString()}</time></div>
+}
+
 export function App(){
   const [history,setHistory]=useState({past:[] as Build[],current:starter,future:[] as Build[]})
   const {current:build,past,future}=history
@@ -73,7 +83,19 @@ export function App(){
     }catch{setError('WebGL 2 is unavailable. Enable hardware acceleration or use a WebGL 2 browser.')}
     return ()=>studio.current?.dispose()
   },[])
-  useEffect(()=>{studio.current?.configure(c)},[c])
+  useEffect(()=>{
+    if(!c.artwork){studio.current?.configure(c);return}
+    let active=true
+    loadArtwork(c.artwork).then(()=>{
+      if(active)studio.current?.configure(c)
+    },()=>{
+      if(active){
+        studio.current?.configure({...c,artwork:undefined})
+        setNotice('Could not load dial image.')
+      }
+    })
+    return ()=>{active=false}
+  },[c])
   useEffect(()=>{studio.current?.settings(session)},[session])
   useEffect(()=>{if(notice){const id=setTimeout(()=>setNotice(''),2800);return ()=>clearTimeout(id)}},[notice])
   useEffect(()=>{
@@ -106,7 +128,7 @@ export function App(){
         {error&&<p className="problem">{error}</p>}
         <div className={'titleBlock'+(view==='Macro'||view==='Bracelet'||zoom>1.25?' near':'')}>
           <button className="buildName anchor" aria-label="Choose preset" onClick={()=>open('presets')}><span>{build.name}</span><ChevronDown size={18}/></button>
-          <div className="metadata">{c.size} mm <i/>{c.movement} Automatic</div>
+          <div className="metadata">{c.size} mm <i/>{c.movement==='Manual'?'Hand-wound':c.movement+' Automatic'}</div>
         </div>
         <div className="stageTools">
           <button className="lightButton anchor" aria-label="Lighting" onClick={()=>open('lighting')}><Sun/><span>{light.environment}</span><ChevronDown size={14}/></button>
@@ -136,7 +158,8 @@ export function App(){
             <button onClick={()=>go('Perspective')}><Scan/>Reset camera</button></>}
           {menu==='time'&&<>
             <Toggle label="Live local time" value={live} onChange={live=>update({live})}/>
-            <label className="textField">Displayed time<input type="time" value={session.time} onChange={e=>{if(e.target.value)update({time:e.target.value,live:false})}}/></label>
+            {live&&<LocalTime/>}
+            <label className="textField">Fixed time<input type="time" value={session.time} onChange={e=>{if(e.target.value)update({time:e.target.value,live:false})}}/></label>
             <button className="outline" onClick={()=>update({live:false,time:'10:10'})}>Photography · 10:10</button>
           </>}
           {menu==='explosion'&&<>

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw } from 'lucide-react'
-import { type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, colorName, inkFor, weekdays } from '../config'
+import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw, Upload } from 'lucide-react'
+import { prepareArtwork } from '../artwork'
+import { hasDate, chapterRings, caseShapes, crownPositions, insertMaterials, insertScales, insertColors, dialLabel, type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
 import { Choice, Swatches, Color, Toggle, Slider, Tool } from './controls'
 
 const groups=['Case & bezel','Dial','Hands','Indices','Bracelet','Crystal','Movement','Lume','Branding'] as const
@@ -33,21 +34,100 @@ function LumePicker({label,value,onChange,day}:{label:string,value:Pigment,onCha
     <button type="button" key={name} aria-pressed={value===name} aria-label={name} title={name} style={{backgroundColor:colors[i]}} onClick={()=>onChange(name)}/>)}</div></div>
 }
 
+function DialArtwork({c,patch}:{c:Config,patch:Change}){
+  const [error,setError]=useState('')
+  const [loading,setLoading]=useState(false)
+  const input=useRef<HTMLInputElement>(null)
+  return <>
+    <div className="actions" style={{marginTop:0}}>
+      <label className="outline file"><Upload/>{loading?'Preparing…':c.artwork?'Replace image':'Upload dial image'}
+        <input ref={input} type="file" disabled={loading} accept="image/png,image/jpeg,image/webp" aria-label="Upload dial image" onChange={async e=>{
+          const file=e.target.files?.[0]
+          if(!file)return
+          e.target.value=''
+          setLoading(true)
+          setError('')
+          try{
+            const artwork=await prepareArtwork(file)
+            if(input.current)patch({artwork,artScale:1,artRotation:0})
+          }catch(err){
+            setError(err instanceof Error?err.message:'Choose a valid PNG, JPEG or WebP image.')
+          }finally{setLoading(false)}
+        }}/>
+      </label>
+      {c.artwork&&<button type="button" disabled={loading} className="outline" onClick={()=>{
+        setError('')
+        patch({artwork:undefined,artScale:undefined,artRotation:undefined})
+      }}>Remove image</button>}
+    </div>
+    {error&&<p role="alert" className="note">{error}</p>}
+    {c.artwork&&<>
+      <Slider label="Image scale" value={c.artScale??1} min={.1} max={2} onChange={artScale=>patch({artScale})}/>
+      <Slider label="Image rotation" value={c.artRotation??0} min={-180} max={180} step={1} units="°" onChange={artRotation=>patch({artRotation})}/>
+    </>}
+  </>
+}
+
+const isSoftStrap=(c:Config)=>c.bracelet==='Leather'||c.bracelet==='Rubber'||c.bracelet==='NATO'
+
+function InsertControls({c,patch}:{c:Config,patch:Change}){
+  const primary=c.insertColor??'#12141a'
+  const second=c.insertSecond
+  return <>
+    <Swatches label="Insert color" colors={insertColors} value={primary} onChange={insertColor=>patch({insertColor})}/>
+    <Color label="Custom primary insert" value={primary} onChange={insertColor=>patch({insertColor})}/>
+    <Toggle label="Two-tone insert" value={second!==undefined} onChange={on=>patch({
+      insertSecond:on?Object.values(insertColors).find(hex=>hex!==primary)??'#a62b35':undefined
+    })}/>
+    {second!==undefined&&<>
+      <Swatches label="Second insert color" colors={insertColors} value={second} onChange={insertSecond=>patch({insertSecond})}/>
+      <Color label="Custom secondary insert" value={second} onChange={insertSecond=>patch({insertSecond})}/>
+      <p className="note">The first color fills the top half. The second color fills the bottom half.</p>
+    </>}
+    <Choice label="Insert material" items={insertMaterials} value={c.insertMaterial??'Ceramic'} onChange={insertMaterial=>patch({insertMaterial})}/>
+    <Choice label="Insert scale" items={insertScales} value={c.insertScale??'Elapsed'} onChange={insertScale=>patch({insertScale})}/>
+  </>
+}
+
+function Taper({c,patch}:{c:Config,patch:Change}){
+  // The thumb rests at the midpoint while the original taper is active.
+  return <>
+    <label className="field slider"><span className="label">Taper<span>{c.taper===undefined?'Original':c.taper+' mm'}</span></span>
+      <input type="range" aria-label="Taper" aria-valuetext={c.taper===undefined?'Original':c.taper+' mm'} min={0} max={6} step={1} value={c.taper??3}
+        onChange={e=>patch({taper:Number(e.target.value)})}
+        onPointerUp={e=>{if(c.taper===undefined)patch({taper:Number(e.currentTarget.value)})}}/>
+    </label>
+    {c.taper!==undefined&&<button type="button" className="outline" onClick={()=>patch({taper:undefined})}>Use original taper</button>}
+    <p className="note">Total width reduction from the lugs to the clasp.</p>
+  </>
+}
+
 function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:Change,night:boolean,toggleNight:()=>void}){
   switch(group){
     case 'Case & bezel':return <>
+      <Choice label="Case shape" items={caseShapes} value={c.caseShape??'Classic'} onChange={caseShape=>patch({caseShape})}/>
       <Choice label="Diameter" value={c.size} items={sizes} unit=" mm" onChange={size=>patch({size})}/>
       <Alloy label="Case metal" value={c.caseMetal} dual onChange={caseMetal=>patch({caseMetal})}/>
+      <Choice label="Crown position" items={crownPositions} unit=" o'clock" value={c.crownPosition??3} onChange={crownPosition=>patch({crownPosition})}/>
+      <Toggle label="Crown guards" value={c.crownGuards??false} onChange={crownGuards=>patch({crownGuards})}/>
+      <p className="note">Crown positions are illustrative. The dial openings do not move.</p>
       <Choice label="Bezel" value={c.bezel} items={bezels} onChange={bezel=>patch({bezel})}/>
+      <Choice label="Chapter ring" items={chapterRings} value={c.chapterRing??'Original'} onChange={chapterRing=>patch({chapterRing})}/>
       <Alloy label="Bezel metal" value={c.bezelMetal} onChange={bezelMetal=>patch({bezelMetal})}/>
+      {c.bezel==='Dive'&&<InsertControls c={c} patch={patch}/>}
     </>
     case 'Dial':return <>
       <Swatches label="Dial color" colors={dials} custom value={c.dial} onChange={dial=>patch({dial,...(c.ink===inkFor(c.dial)?{ink:inkFor(dial)}:{})})}/>
       <Choice label="Finish" items={finishes} value={c.finish} onChange={finish=>patch({finish})}/>
+      <DialArtwork c={c} patch={patch}/>
     </>
     case 'Hands':return <>
       <Choice label="Style" items={hands} value={c.hands} onChange={hands=>patch({hands})}/>
       <Alloy label="Hour and minute" value={c.handMetal} onChange={handMetal=>patch({handMetal})}/>
+      <Toggle label="Custom hour color" value={c.hourColor!==undefined} onChange={on=>patch({hourColor:on?c.secondColor:undefined})}/>
+      {c.hourColor!==undefined&&<Color label="Hour enamel" value={c.hourColor} onChange={hourColor=>patch({hourColor})}/>}
+      <Toggle label="Custom minute color" value={c.minuteColor!==undefined} onChange={on=>patch({minuteColor:on?c.secondColor:undefined})}/>
+      {c.minuteColor!==undefined&&<Color label="Minute enamel" value={c.minuteColor} onChange={minuteColor=>patch({minuteColor})}/>}
       <Color label="Seconds hand" value={c.secondColor} onChange={secondColor=>patch({secondColor})}/>
     </>
     case 'Indices':return <>
@@ -56,19 +136,27 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
     </>
     case 'Bracelet':return <>
       <Choice label="Style" items={straps} value={c.bracelet} onChange={bracelet=>patch({bracelet})}/>
-      {c.bracelet==='Leather'?<Color label="Leather color" value={c.leather} onChange={leather=>patch({leather})}/>:<Alloy label="Center links" value={c.centerMetal} onChange={centerMetal=>patch({centerMetal})}/>}
-      <Alloy label={c.bracelet==='Leather'?'Clasp':'Outer links'} value={c.outerMetal} onChange={outerMetal=>patch({outerMetal})}/>
+      {isSoftStrap(c)?<>
+        <Swatches label={c.bracelet==='Leather'?'Leather shades':'Strap shades'} colors={leathers} value={c.leather} onChange={leather=>patch({leather})}/>
+        <Color label={c.bracelet==='Leather'?'Leather color':'Strap color'} value={c.leather} onChange={leather=>patch({leather})}/>
+      </>:c.bracelet!=='Mesh'&&<Alloy label="Center links" value={c.centerMetal} onChange={centerMetal=>patch({centerMetal})}/>}
+      <Alloy label={isSoftStrap(c)?'Clasp':c.bracelet==='Mesh'?'Mesh metal':'Outer links'} value={c.outerMetal} onChange={outerMetal=>patch({outerMetal})}/>
+      <Taper c={c} patch={patch}/>
     </>
     case 'Crystal':return <>
       <Choice label="Sapphire profile" items={crystals} value={c.crystal} onChange={crystal=>patch({crystal})}/>
-      {c.movement!=='NH38'&&<Toggle label="Date magnifier" value={c.magnifier} onChange={magnifier=>patch({magnifier})}/>}
+      {hasDate(c)&&<Toggle label="Date magnifier" value={c.magnifier} onChange={magnifier=>patch({magnifier})}/>}
     </>
     case 'Movement':return <>
-      <Choice label="Automatic caliber" items={movements} value={c.movement} onChange={movement=>patch({movement})}/>
+      <Choice label="Caliber" items={movements} value={c.movement} onChange={movement=>patch({movement})}/>
       {c.movement==='NH38'?<>
         <Toggle label="Open heart" value={c.openHeart} onChange={openHeart=>patch({openHeart})}/>
         <p className="note">Three hands, no date. The balance opening follows the <a href="https://www.timemodule.com/upload/category/27/spec_sheet/NH38_SS.pdf#page=8" target="_blank" rel="noreferrer">NH38A drawing</a>. Check the actual dial and case before purchase.</p>
-      </>:<>
+      </>:!hasDate(c)?<p className="note">Hand-wound concept with three hands, no date and no rotor.</p>:<>
+        {c.movement==='NH34'&&<>
+          <Slider label="GMT offset" min={-12} max={14} step={1} units=" h" value={c.gmtOffset??0} onChange={gmtOffset=>patch({gmtOffset})}/>
+          <p className="note">The red arrow shows a second time on the 24-hour scale. Offset is relative to the main hands. The date stays fixed.</p>
+        </>}
         <Slider label="Date" min={1} max={31} step={1} units="" value={c.date} onChange={date=>patch({date})}/>
         {c.movement==='NH36'&&<Choice label="Day" items={weekdays} value={c.weekday} onChange={weekday=>patch({weekday})}/>}
       </>}
@@ -91,7 +179,7 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
       <Toggle label="Show branding" value={c.branding} onChange={branding=>patch({branding})}/>
       {c.branding&&<>
         <label className="textField">Brand<input maxLength={24} value={c.brand} onChange={e=>patch({brand:e.target.value})}/></label>
-        <label className="textField">Secondary text<input maxLength={24} value={c.secondary} onChange={e=>patch({secondary:e.target.value})}/></label>
+        <label className="textField">Secondary text<input maxLength={24} value={dialLabel(c)} onChange={e=>patch(c.movement==='Manual'?{manualSecondary:e.target.value}:{secondary:e.target.value})}/></label>
         <Color label="Text color" value={c.ink} onChange={ink=>patch({ink})}/>
       </>}
     </>

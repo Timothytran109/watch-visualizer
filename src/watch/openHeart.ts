@@ -21,6 +21,28 @@ function hoop(r:number,w:number,h:number) {
   return new T.ExtrudeGeometry(shape,{curveSegments:48,bevelSegments:1,bevelThickness:.02,bevelSize:.02,depth:h})
 }
 
+// Static occlusion annulus. Vertex alpha darkens the surfaces behind it.
+// It blends in the opaque pass, so it stays visible through a transmissive crystal.
+function occlusion(inner:number,outer:number,z:number,alpha:(t:number)=>number) {
+  const geometry = new T.RingGeometry(inner,outer,96,8)
+  const position = geometry.getAttribute('position')
+  const colors = new Float32Array(position.count*4)
+  for (let i=0;i<position.count;i++) {
+    const radius = Math.hypot(position.getX(i),position.getY(i))
+    colors[i*4+3] = alpha(T.MathUtils.clamp((radius-inner)/(outer-inner),0,1))
+  }
+  geometry.setAttribute('color',new T.BufferAttribute(colors,4))
+  const material = new T.MeshBasicMaterial({
+    vertexColors:true,depthWrite:false,toneMapped:false,
+    blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor
+  })
+  const mesh = new T.Mesh(geometry,material)
+  mesh.position.z = z
+  mesh.renderOrder = 1 // After the opaque movement parts that it darkens.
+  return mesh
+}
+
 export function createBalance(c:Config,m:Materials,face:T.Shape,details:Parts,root:T.Group) {
   const { x,y,r } = aperture
   const cut = new T.Path()
@@ -55,6 +77,8 @@ export function createBalance(c:Config,m:Materials,face:T.Shape,details:Parts,ro
   fixed.add(new T.TubeGeometry(new T.CatmullRomCurve3(points),270,.034,5,false),steel)
   wheel.add(hoop(3.11,.27,.125),gold,0,0,-.54)
   wheel.add(new T.TorusGeometry(3.01,.048,8,96),m.metal('Yellow gold'),0,0,-.404)
+  // Polished inner edge separates the satin rim from the dark plate.
+  wheel.add(new T.TorusGeometry(2.85,.024,8,96),m.metal('Yellow gold'),0,0,-.408)
   for (let i=0;i<3;i++) {
     const a = tau*i/3
     wheel.add(extrusion(rect(.23,2.83),.105,.026),gold,-1.45*Math.sin(a),1.45*Math.cos(a),-.529,a)
@@ -73,11 +97,15 @@ export function createBalance(c:Config,m:Materials,face:T.Shape,details:Parts,ro
   bridge.closePath()
   fixed.add(extrusion(bridge,.091,.039),steel,0,0,-.269,-.68)
   fixed.add(disk(.64,.15),steel,0,0,-.206)
-  fixed.add(new T.TorusGeometry(.37,.082,8,42),gold,0,0,-.095)
+  fixed.add(new T.TorusGeometry(.37,.082,12,64),m.metal('Yellow gold'),0,0,-.095)
   fixed.add(new T.SphereGeometry(.265,24,16).scale(1,1,.56),ruby,0,0,-.111)
   fixed.add(disk(.35,.092),black,2.01,2.48,-.121)
   fixed.add(disk(.29,.074),m.metal('Steel'),2.01,2.48,-.064)
   fixed.add(new T.BoxGeometry(.54,.072,.022),black,2.01,2.48,-.021,.21)
+  // The dial edge shades the outer track. The balance rim shades the plate.
+  const dialShade = occlusion(3.15,3.94,-.535,t=>.68*t*t*(3-2*t))
+  const rimShade = occlusion(2.56,3.34,-.755,t=>.5*Math.sin(Math.PI*t)**2)
+  support.add(dialShade,rimShade)
   fixed.mount(support)
   wheel.mount(rotating)
   support.add(rotating)
@@ -86,5 +114,7 @@ export function createBalance(c:Config,m:Materials,face:T.Shape,details:Parts,ro
   return (time:number,explode:number)=>{
     rotating.rotation.z = Math.sin(time*3*tau)*2.32
     support.position.z = -7*explode
+    // Dial contact shade fades as the movement separates from the dial.
+    dialShade.material.opacity = 1-T.MathUtils.clamp(explode,0,1)
   }
 }

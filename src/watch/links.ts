@@ -1,5 +1,9 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three'
+import type { Config } from '../config'
 import type { Dims } from './shared'
+
+// Total width reduction in mm from the lugs to the clasp.
+export const strapTaper=(c:Config)=>c.taper ?? 4
 
 interface Vertex {
   x:number, y:number, z:number, u:number, v:number, occlusion:number
@@ -73,6 +77,28 @@ export function linkProfile(width:number, pitch:number, depth:number, barrel:boo
   const geo=s.build()
   geo.setAttribute('normal',new Float32BufferAttribute(normals,3))
   return geo
+}
+
+// Rice grain with its long axis on the bracelet travel. The exponent keeps the
+// tips full, so staggered neighbours leave only small gaps above the pins.
+export function riceBead(width:number,length:number,depth:number) {
+  const s=new Surface()
+  const rings=12,steps=16
+  for(let k=0;k<=rings;k++) {
+    const a=Math.PI*k/rings
+    const y=-Math.cos(a)*length/2
+    const radius=Math.max(0,Math.sin(a))**.55
+    for(let j=0;j<steps;j++) {
+      const b=j/steps*2*Math.PI
+      const x=Math.cos(b)*radius*width/2,z=Math.sin(b)*radius*depth/2
+      const occlusion=(.25+.75*radius)*(1-.75*Math.max(0,-Math.sin(b)))
+      s.point({x,y,z,u:.5+.32*x/width,v:.5+y/length,occlusion})
+      if(k===0)continue
+      const i=k*steps+j,n=k*steps+(j+1)%steps
+      s.quad(i-steps,i,n,n-steps)
+    }
+  }
+  return s.build()
 }
 
 // Each lane of the solid end link follows the cylindrical case exactly on its

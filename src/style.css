@@ -215,3 +215,10 @@ dialog::backdrop{background:#191b183d;backdrop-filter:blur(4px)}
 .comparison figcaption{text-align:center;font-size:13px;padding-bottom:14px}
 .comparison small{display:block;color:#666862;margin-top:3px}
 .measurements{display:grid;gap:16px}
+.diameterChoices{display:flex;gap:6px;margin-top:8px}
+.diameterChoices button{flex:1;min-height:32px;border:1px solid #deded8;background:white;border-radius:6px;font-size:12px}
+.diameterChoices button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.reference input[aria-invalid=true]{outline:1px solid #a94734}
+.choices:has(>button:nth-child(5)):not(:has(>button:nth-child(7))),.choices[aria-label=Finish],.choices[aria-label=Style]:has(>button:nth-child(7)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.choices button{height:auto;min-height:32px;padding:3px 2px;line-height:1.2}
+.summary strong{overflow-wrap:anywhere}

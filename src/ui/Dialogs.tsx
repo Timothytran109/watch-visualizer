@@ -1,18 +1,23 @@
+import { loadArtwork } from '../artwork'
 import { FitGuide, NH38Reference } from './FitGuide'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import { Copy, Pencil, Trash2, Upload, Download, X, ExternalLink, ArrowRight } from 'lucide-react'
-import { type Saved, type Build, download, parseFile, toFile, total, isLink, validPrice } from '../builds'
-import { colorName } from '../config'
+import { type Saved, type Build, diameterError, download, parseFile, toFile, total, isLink, validPrice } from '../builds'
+import { hasDate, colorName, insertColors } from '../config'
 import { dimensions } from '../watch/shared'
 import { Tool, Swatch } from './controls'
 
 export function Modal({title,close,children}:{title:string,close:()=>void,children:ReactNode}){
   const ref=useRef<HTMLDialogElement>(null)
   useEffect(()=>{ref.current?.showModal()},[])
-  return <dialog ref={ref} onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}>
+  return <dialog ref={ref} onCancel={e=>{
+    e.currentTarget.querySelector<HTMLInputElement>('input:focus')?.blur()
+    close()
+  }} onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="modalBody"><div className="modalTop"><h2>{title}</h2><Tool label="Close" action={close}><X/></Tool></div>{children}</div>
   </dialog>
 }
+const insertName=(hex:string)=>Object.keys(insertColors).find(k=>insertColors[k]===hex)??hex.toUpperCase()
 export type Dialog='Wrist fit estimate'|'Save build'|'My builds'|'Build summary'|'Parts list'|'Reset design'
 interface Props {
   dialog:Dialog
@@ -31,11 +36,21 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
   const close=()=>open(null)
   const c=build.config,d=dimensions(c)
   const summary=[
-    ['Case',c.size+' mm · '+c.caseMetal],['Bezel',c.bezel+' · '+c.bezelMetal],
+    ['Case',c.size+' mm · '+(c.caseShape??'Classic')+' · '+c.caseMetal],['Bezel',c.bezel+' · '+c.bezelMetal],
+    ...(c.bezel==='Dive'?[
+      ['Insert color',insertName(c.insertColor??'#12141a')+(c.insertSecond?' / '+insertName(c.insertSecond):'')],
+      ['Insert',(c.insertMaterial??'Ceramic')+' · '+(c.insertScale??'Elapsed')]
+    ]:[]),
+    ['Crown',(c.crownPosition??3)+" o'clock"+(c.crownGuards?' · Guards':'')],
+    ['Chapter ring',c.chapterRing??'Original'],
     ['Dial',colorName(c)+' · '+c.finish],['Hands',c.hands+' · '+c.handMetal],
-    ['Indices',c.indices+' · '+c.indexMetal],['Bracelet',c.bracelet+(c.bracelet==='Leather'?'':' · '+c.outerMetal+' / '+c.centerMetal)],
-    ['Crystal',c.crystal+' sapphire'+(c.magnifier&&c.movement!=='NH38'?' · lens':'')],
-    ['Movement',c.movement+' · '+(c.movement==='NH38'?(c.openHeart?'Open heart':'No date'):c.movement==='NH36'?'Day and date':'Date')],
+    ...(c.hourColor||c.minuteColor?[['Hand enamel',[
+      c.hourColor&&'Hour '+c.hourColor.toUpperCase(),c.minuteColor&&'Minute '+c.minuteColor.toUpperCase()
+    ].filter(Boolean).join(' · ')]]:[]),
+    ['Indices',c.indices+' · '+c.indexMetal],['Bracelet',c.bracelet+(['Leather','Rubber','NATO'].includes(c.bracelet)?'':' · '+c.outerMetal+(c.bracelet==='Mesh'?'':' / '+c.centerMetal))],
+    ['Taper',c.taper===undefined?'Original':c.taper+' mm'],
+    ['Crystal',c.crystal+' sapphire'+(c.magnifier&&hasDate(c)?' · lens':'')],
+    ['Movement',c.movement+' · '+(c.movement==='NH34'?'Date · GMT '+(c.gmtOffset??0)+' h':!hasDate(c)?(c.movement==='NH38'&&c.openHeart?'Open heart':'No date'):c.movement==='NH36'?'Day and date':'Date')],
     ['Lume (hands / indices)',c.handGlow+' / '+c.indexGlow],
     ['Modeled lug width',d.lugWidth+' mm'],['Modeled lug to lug',d.lugY*2+' mm']
   ]
@@ -48,10 +63,15 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
       if(!file)return
       e.target.value=''
       try{
-        if(file.size>100000)throw Error('File too large.')
-        replace(parseFile(await file.text()))
+        if(file.size>1700000)throw Error('File too large.')
+        const imported=parseFile(await file.text())
+        if(imported.config.artwork)await loadArtwork(imported.config.artwork)
+        replace(imported)
         close()
-      }catch{setError('Invalid Vellune build. Select a version 1 JSON file.')}
+      }catch(err){
+        setError(err instanceof Error && err.message===diameterError
+          ? 'Invalid build. '+diameterError : 'Invalid Vellune build. Select a version 1 JSON file.')
+      }
     }}/></label>
   </div>
   return <Modal title={edit?'Rename build':dialog} close={close}>
@@ -71,7 +91,7 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
     </form>:dialog==='My builds'?<>
       {!collection.length&&<p className="note">Your collection is empty. Save the current design or import a build.</p>}
       {collection.map(b=><div key={b.id} className="saved">
-        <button className="load" onClick={()=>{replace({name:b.name,config:b.config,parts:b.parts});close()}}>
+        <button className="load" onClick={()=>{const {id,...design}=b;replace(design);close()}}>
           <Swatch hex={b.config.dial}/><span>{b.name}<small>{b.config.size} mm · {b.config.movement} · {b.config.bracelet}</small></span>
         </button>
         {remove===b.id?<><button onClick={()=>store(collection.filter(s=>s.id!==b.id))||fail()}>Delete</button><button onClick={()=>setRemove('')}>Cancel</button></>:<>
@@ -85,7 +105,8 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
       <button className="primary wide" onClick={()=>{reset();close()}}>Restore defaults</button>
     </>:dialog==='Wrist fit estimate'?<FitGuide c={c} apply={size=>{replace({...build,config:{...c,size}});close()}}/>:dialog==='Build summary'?<>
       {summary.map(([key,val])=><div className="summary" key={key}><span>{key}</span><strong>{val}</strong></div>)}
-      {c.movement==='NH38'&&<NH38Reference c={c}/>}
+      {c.movement==='NH38'&&<NH38Reference c={c} diameter={build.nh38DialDiameterMm}
+        onChange={nh38DialDiameterMm=>replace({...build,nh38DialDiameterMm})}/>}
       <button className="outline wide" onClick={()=>open('Wrist fit estimate')}>Compare wrist fit</button>
       <p className="note">Design preview only. Verify dial, movement spacer, stem, hands, crystal and case fit with your suppliers before ordering.</p>
       <button className="primary wide" onClick={()=>open('Parts list')}>Parts list & costs <ArrowRight/></button>{fileControls}

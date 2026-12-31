@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Config } from '../config'
+import { hasDate, type Config } from '../config'
 import type { Dims } from './shared'
 import { tau, turn } from './caseHelpers'
 
@@ -14,7 +14,11 @@ export function sapphire() {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <opaque_fragment>',
       `float grazing = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
-       diffuseColor.a = opacity + 0.65 * pow(grazing, 3.0);
+       // The coating leaves a weak blue reflection face-on and a neutral one at the rim.
+       outgoingLight *= mix(vec3(.74, .84, 1.0), vec3(1.0), grazing * grazing);
+       // Keep oblique views clear, then let only strong reflections gain a little coverage.
+       float glint = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
+       diffuseColor.a = opacity + 0.72 * pow(grazing, 4.0) + 0.1 * smoothstep(0.8, 2.4, glint);
        #include <opaque_fragment>`
     )
   }
@@ -66,7 +70,7 @@ export function createCrystal(c:Config,d:Dims) {
     section.push([x,upper(x)])
   }
   turn(group,sapphire(),section,160).renderOrder = 5
-  if(c.magnifier && c.movement !== 'NH38') {
+  if(c.magnifier && hasDate(c)) {
     const lens = new T.Mesh(lensGeometry(d.dialR*.765,upper),new T.MeshPhysicalMaterial({
       color:0xf9fdff,roughness:.005,ior:1.76,transmission:1,thickness:3.1,specularIntensity:.62,
       specularColor:0xd2deff

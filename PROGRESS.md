@@ -25,3 +25,86 @@
 - Final npm run build, npm test (4 passing) and npm run test:browser passed. The last browser run additionally covered wrist sizing, NH38 overlap and gap values, mixed-color lume, fullscreen and branding. The production preview loaded Emerald Open Heart without external requests or browser errors. Vite warns about the 917 kB minified JS bundle (253 kB gzip).
 - Repeated node tests/performance.mjs after the viewport change. A 1227 × 980 buffer on Apple M2 delivered 60.0 animation callbacks per second, 16.67 ms p95 interval, over 100 intervals after 20 warmup frames. The test does not measure GPU completion.
 - Dev server address is http://127.0.0.1:5173/. Use the same origin to access saved builds. No external publish or push. For the next session, start with ROADMAP.md and recheck the illustrated geometry against real part drawings.
+
+## 2026-12-29 | NH38 persistence and custom dials
+
+- NH38 diameter now follows history, case changes, saved builds and JSON. Legacy files still show an example when the dimension is absent. The comparison remains a model estimate.
+- Added three NH38 designs, five dial colors, five leather shades and four diameter shortcuts.
+- Dial accepts local PNG, JPEG and WebP images. The centered overlay supports scale and rotation. Saved copies and exports embed a size-limited PNG. Browser quotas can limit the number of saved images.
+- Eight unit tests, build, Edge browser suite and Edge artwork test passed. Verified a transparent PNG on the dial after reimport and local save/reload. JPEG and WebP were not separately tested. The Vite bundle size warning remains. See docs/screenshots for artwork and desktop and mobile diameter captures.
+
+## Phase 0 | 2026-12-30
+
+The [master specification](docs/specs/vellune-master.md) sets the phase sequence. The [foundation spec](docs/specs/phase-0.md) describes this integration. The saved work at cebfad1 had eight type errors because renderer options were missing from Config. The integrated branch wires those styles through the inspector, build validation, summary, assembly rebuild keys and exports.
+
+- The new case choices reshape the lugs around the original circular seat. They are early variations within one family. The hand-wound option hides the rotor on the existing illustrative movement. NH34 adds a central GMT hand and scale. Neither preview supplies physical fit evidence.
+- Claude contributed the GMT geometry and reviewed compatibility, hand clearance and label handling. Review led to independent Manual text, a matching decorative rule and more space at the date lens. The dial print cache now keys on the rendered label. Case shape only affects the case assembly. Offset changes currently rebuild the dial assembly.
+- The optional local planner produced three ordered tasks and all three brief checks passed. Simulated pre-push input blocked main and allowed a feature branch. Only Vellune task files are tracked. See [setup](.workflow/HANDOFF.md).
+
+### Verification
+
+Node 26.14.0, npm 12.2.3, headless Edge 159.0.4402.72 on Apple M2 Metal. All 11 unit tests and the production build passed. Vite reported a roughly 927 kB minified JavaScript bundle. The Edge browser and artwork suites passed, including NH38 measurements, collection reload, history, camera, preset, narrow layout and artwork import/export.
+
+- The rotating default watch at a 1280 × 800 viewport and 1227 × 980 buffer delivered 60.0 animation callbacks per second over 100 intervals after 20 warmup intervals. The 95th percentile interval was 16.7 ms. This measures callback pacing only.
+- A local production smoke check seeded the original dcfb726 starter in five fresh browser contexts. Each loaded it from My builds. Navigation through visible canvas and collection control plus two animation frames took 808, 434, 519, 442 and 428 ms. Median 442 ms. This proxy does not establish interaction latency or GPU completion.
+- Still open are physical device tests, sustained memory and edit latency measurements, calibrated material comparisons and actual NH38 supplier evidence. The next audit should lock an NH38 preset, compare open and closed dials at identical poses, rank geometry and contact defects, then evaluate metals, crystal and shadows against authorized photos.
+
+The final production preview passed the Edge foundation suite with no console warnings or errors. It exercised all four case sizes, movement switching, independent Manual text, save and reload, JSON round trips, a 3200-pixel PNG and the 390-pixel viewport. Visual inspection showed the GMT numeral clear of the date lens at 36, 40 and 41 mm. The Manual back had no rotor and clearing the secondary text removed its underline.
+
+[GMT macro](docs/screenshots/foundation-octagonal-gmt-macro.png) · [Manual back](docs/screenshots/foundation-cushion-manual-back.png) · [Cleared caption](docs/screenshots/foundation-manual-no-caption.png) · [Narrow viewport](docs/screenshots/foundation-mobile.png)
+
+## Phase 1 | First visual study
+
+The [spec](docs/specs/phase-1.md) covers the first pass. The tstack planner assigned four parallel rendering tasks and one integration task. Four Opus 5.6 Medium workers returned changes in isolated worktrees. All four claim range checks passed. A separate Opus review prompted matched narrow and lighting captures. The roughness data texture retains Three's default non-color interpretation.
+
+The watch now starts on the device clock. The display time menu shows local time, supports a fixed time and retains the photography pose. Frame checks on the stationary default camera found motion in live mode and identical frames in photography mode. The NH38 balance still moves independently.
+
+### Visual assessment
+
+Compare [the baseline](docs/screenshots/phase-1/before.png) and [the updated opening](docs/screenshots/phase-1/open.png). Both use Emerald Open Heart, Macro, Studio and 10:10 on Edge at 1440 × 940. The balance oscillates, so spoke angle varies. The outer track now falls into deeper shade and the ruby has a polished setting. Closing the dial removes the hardware and its shading. The face retains its original markings. Brushed response and sapphire coverage changed subtly in the bracelet and side views. The rear movement is unchanged.
+
+| Priority | Area | Score out of 3 | Follow-up |
+| --- | --- | --- | --- |
+| 1 | Balance, movement finishing and contact shadows | 1 | The rim reads more clearly. Bridge surfaces and the gear train still look flat. Compare with a real NH38 macro before revising them |
+| 2 | Metal, case seams and bracelet | 2 | Distinct highlights remain on alternate links. Check end-link seating and scratch direction against a physical sample |
+| 3 | Dial, typography and sapphire | 2 | Markings remain legible. [Stardust](docs/screenshots/phase-1/Stardust.png) is static. Check grazing highlights and [ring markings](docs/screenshots/phase-1/ring-Silver.png) at oblique angles |
+| 4 | Proportions and lume | 2 | The overall silhouette and darkness preview are consistent. No measured emission or dimensional match |
+
+These are provisional visual judgments. A score of 3 requires a matched reference. See [supplier references](docs/REFERENCES.md) for the design boundaries. The [narrow viewport](docs/screenshots/phase-1/mobile-parts.png) uses desktop Edge at 390 × 844. Physical phone and supplier fit checks remain open.
+
+### Reproduction
+
+Serve foundation d42c954 and the current production build on separate local ports. Run the current tests/phase1.mjs with URL pointing to the foundation and the --baseline flag, then target the current build without the flag. Compare test-results/before and test-results/after. Run tests/performance.mjs separately on each origin with PW_CHANNEL=msedge.
+
+On Apple M2 Metal, production preview, 1280 × 800 viewport and 1227 × 980 buffer, the rotating default watch delivered 60.0 callbacks per second on both versions. The p95 interval was 16.8 ms before and 16.7 ms after over 100 samples following 20 warmup frames. The new default runs live. This short sample does not establish a speed improvement or measure idle power.
+
+All 12 unit tests, the production build and the Edge browser, foundation, artwork and Phase 1 suites passed. The preset test now distinguishes both Glacier names. Creating a comparison checkout inside the development tree triggered a Vite reload that interrupted two runs. An overlapping browser launch also timed out. The production suites passed in isolation. The main minified bundle still triggers the Vite warning at about 932 kB.
+
+## Phase 1B | Component options and local reporting
+
+The [acceptance criteria](docs/specs/phase-1b.md) cover T-9 through T-16. The planner assigned separate worktrees to five graphics tasks, the dive insert, editor controls and local usage. Each passed its tstack range check. The explicit Opus model selection applied to all work, including the critical development dependency. Two separate static reviews covered the renderer and integration. The lead checked validation, browser behavior and captures.
+
+- The [dive insert](docs/screenshots/phase-1b/dive.png) takes one or two custom colors. Markings pick light or dark ink on each half. The profile, gasket and bezel rim remain separate. GMT markings can be used with a three-hand watch for design purposes. Select NH34 to actually display a second time.
+- Six finishes and four hand styles expand the dial options. The [Skeleton dial](docs/screenshots/phase-1b/skeleton.png) cuts apertures above illustrative gears. Those gears are static. The existing NH38 balance continues to oscillate. Hands use separately configurable enamel colors.
+- Diver, Integrated and Vintage change case and lug contours. Crown placement and guard geometry do not establish stem or movement compatibility. Integrated retains the common end-link interface.
+- Rubber, NATO, Mesh and [Beads of rice](docs/screenshots/phase-1b/rice.png) follow the wrist curve. The NATO style uses two halves to leave the back visible. It does not simulate a single pass under the case. The taper changes the modeled clasp width.
+- [Rear movement](docs/screenshots/phase-1b/movement.png) finishing includes small contact shadows and shading below the rotor. These are approximations. The manual preview hides the rotor and its shadow.
+- Local reports are documented in [README](README.md#local-usage-reports). The pinned CLI was tested offline with a synthetic 60-token session and a separate neighboring project. The exact-project report excluded the neighbor. Nonpersistent calls use the separate result report. No usage logs are tracked.
+
+All 21 unit tests passed. The production build succeeded with a 950.5 kB minified main bundle and the existing Vite size warning. Edge passed the component, artwork, browser, foundation and Phase 1 suites. The component check covered selection, save and reload, JSON, a 3200-pixel PNG and 390-pixel layout. The rotating default at 1280 × 800 on M2 Metal measured 60.0 callbacks per second over 100 intervals and 16.8 ms p95, compared with 60.0 and 16.7 ms in Phase 1. This short test does not measure every combination or physical mobile performance.
+
+## NH38 visual audit | Captures ready, scoring open
+
+[tests/nh38-audit.mjs](tests/nh38-audit.mjs) captures Emerald Open Heart in Studio light at 10:10 with a fixed animation phase, 1440 × 940. [The captures](docs/screenshots/nh38-audit/) cover 36, 40 and 41 mm, open and closed, in Front, Macro, Side, Back and Bracelet, plus Macro and Back close-ups. The files are WebP copies at quality 92. The script writes the original PNGs.
+
+```sh
+DETAIL=1 node tests/nh38-audit.mjs 40 test-results/nh38-audit open closed
+```
+
+These ran in Edge 159.0.4402.72 on Linux with SwiftShader software rendering (`SOFTWARE=1`) and Node 26.15.1. There were no console errors. The 21 unit tests and the build passed. The Edge regression suites and frame pacing were not run. Only the 40 mm open Macro and Back views and their close-ups have been inspected. No scores are assigned yet.
+
+| Finding | Evidence | Status |
+| --- | --- | --- |
+| The balance has two positions. Through the dial it is at x -6.83, y -0.56 mm. On the back it is at x 6.86, y 4.69 mm in the same watch coordinates. One physical balance needs one axis | src/watch/openHeart.ts `aperture`, src/watch/movement.ts `balance.position` (mirrored by `rearGroup`), [front](docs/screenshots/nh38-audit/40-open-Macro.webp), [back](docs/screenshots/nh38-audit/40-open-Back.webp) | Confirmed in code and captures |
+| Curved bridge and rotor bevels break into alternating light and dark dashes | [Back close-up](docs/screenshots/nh38-audit/40-open-Back-zoom.webp). Flat normals on each bevel segment are the suspected cause | Visible, cause not tested. Recheck on a GPU |
+| Screw and jewel shading reads as a wide dark halo, not a tight contact shadow | Same close-up. See `seat` in src/watch/movement.ts | Visual judgment. Recheck on a GPU |
