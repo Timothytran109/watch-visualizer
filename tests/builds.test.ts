@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { starter, blankParts, total, toFile, parseFile, readBuild } from '../src/builds.ts'
-import { presets, randomDesign, initial, sizes } from '../src/config.ts'
+import { presets, randomDesign, initial, sizes, gmtAngle, hasDate, dialLabel } from '../src/config.ts'
 import { dimensions } from '../src/watch/shared.ts'
 
 test('all presets and randomized builds round trip',()=>{
@@ -60,5 +60,39 @@ test('reject invalid diameters instead of silently discarding or coercing them',
 test('imported artwork must use bounded embedded PNG data',()=>{
   for(const artwork of ['https://example.com/image.png','data:image/svg+xml;base64,AAA',null,42,'data:image/png;base64,iVBORw0KGgo'+'x'.repeat(1500000)]){
     assert.throws(()=>readBuild({...starter,config:{...initial,artwork}}),/Invalid dial artwork/)
+  }
+})
+
+test('version 1 accepts omitted style fields and rejects malformed overrides',()=>{
+  const legacy=parseFile(toFile(starter))
+  assert.equal(legacy.config.caseShape,undefined)
+  assert.equal(legacy.config.gmtOffset,undefined)
+  for(const caseShape of [null,'Square',1,false])assert.throws(()=>readBuild({...starter,config:{...initial,caseShape}}),/case shape/)
+  for(const gmtOffset of [null,'1',-13,15,1.5,NaN])assert.throws(()=>readBuild({...starter,config:{...initial,gmtOffset}}),/GMT/)
+  for(const gmtOffset of [-12,0,14]){
+    const build={...starter,config:{...initial,caseShape:'Octagonal' as const,movement:'NH34' as const,gmtOffset}}
+    assert.deepEqual(parseFile(toFile(build)),build)
+  }
+})
+
+test('GMT turns clockwise once per day relative to the displayed time',()=>{
+  assert.equal(gmtAngle(21600),-Math.PI/2)
+  assert.equal(gmtAngle(36000,2),-Math.PI)
+  assert.equal(gmtAngle(0,-6),Math.PI/2)
+  assert.equal(gmtAngle(86400),-2*Math.PI)
+})
+
+test('hand-wound defaults and calendar visibility follow the selected movement',()=>{
+  const manual={...initial,movement:'Manual' as const}
+  assert.equal(dialLabel(manual),'HAND-WOUND')
+  assert.equal(dialLabel({...manual,secondary:' Automatic '}),'HAND-WOUND')
+  const custom={...manual,manualSecondary:'MY BUILD'}
+  assert.equal(dialLabel(custom),'MY BUILD')
+  assert.equal(dialLabel({...custom,movement:'NH35'}),'AUTOMATIC')
+  assert.equal(parseFile(toFile({...starter,config:custom})).config.manualSecondary,'MY BUILD')
+  for(const manualSecondary of [null,123,'x'.repeat(25)])assert.throws(()=>readBuild({...starter,config:{...manual,manualSecondary}}),/manual dial text/)
+  assert.equal(dialLabel({...manual,secondary:'CUSTOM'}),'CUSTOM')
+  for(const movement of ['NH35','NH36','NH34','NH38','Manual'] as const){
+    assert.equal(hasDate({...initial,movement}),['NH35','NH36','NH34'].includes(movement))
   }
 })

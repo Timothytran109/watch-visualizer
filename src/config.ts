@@ -1,18 +1,32 @@
 export const weekdays = ['MON','TUE','WED','THU','FRI','SAT','SUN'] as const
-export const movements = ['NH35','NH36','NH38'] as const
+export const movements = ['NH35','NH36','NH38','NH34','Manual'] as const
+export const caseShapes = ['Classic','Cushion','Octagonal'] as const
+export function hasDate(c:Config){
+  return c.movement!=='NH38' && c.movement!=='Manual'
+}
+export function gmtAngle(seconds:number,offset=0){
+  return -2*Math.PI*(seconds/3600+offset)/24
+}
+export function dialLabel(c:Config){
+  if(c.movement!=='Manual')return c.secondary
+  return c.manualSecondary ?? (c.secondary.trim().toUpperCase()==='AUTOMATIC' ? 'HAND-WOUND' : c.secondary)
+}
 export const metals = ['Steel', 'Yellow gold', 'Rose gold'] as const
 export const pigments = ['Blue', 'Green', 'Yellow', 'Vintage cream'] as const
 export const sizes = [36,39,40,41] as const
 export const cases = [...metals, 'Two-tone'] as const
 export const bezels = ['Fluted','Smooth','Dive'] as const
-export const finishes = ['Sunburst','Matte','Lacquer'] as const
-export const hands = ['Dauphine','Baton','Sword','Mercedes'] as const
+export const finishes = ['Sunburst','Matte','Lacquer','Linen','Guilloché'] as const
+export const hands = ['Dauphine','Baton','Sword','Mercedes','Leaf','Pencil'] as const
 export const markers = ['Baton','Roman','Arabic'] as const
 export const straps = ['Jubilee','Oyster','Leather'] as const
 export const crystals = ['Flat','Double dome'] as const
 export type Metal = typeof metals[number]
 export type Pigment = typeof pigments[number]
 export interface Config {
+  caseShape?:typeof caseShapes[number]
+  gmtOffset?:number
+  manualSecondary?:string
   artwork?:string
   artScale?:number
   artRotation?:number
@@ -98,7 +112,7 @@ export const presets = [
 function pick<T>(items:readonly T[]):T {return items[Math.floor(Math.random()*items.length)]}
 export function randomDesign(current:Config):Config{
   const metal=pick(metals),dial=pick(Object.values(dials))
-  return {...current,size:pick(sizes),caseMetal:metal,bezel:pick(bezels),bezelMetal:metal,
+  return {...current,size:pick(sizes),caseShape:pick(caseShapes),caseMetal:metal,bezel:pick(bezels),bezelMetal:metal,
     hands:pick(hands),indices:pick(markers),indexMetal:pick(metals),handMetal:pick(metals),
     dial,ink:inkFor(dial),finish:pick(finishes),bracelet:pick(straps),outerMetal:metal,centerMetal:pick(metals)}
 }

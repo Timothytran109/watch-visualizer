@@ -1,5 +1,6 @@
 import * as T from 'three'
-import type { Config } from '../config'
+import { createGmtHand } from './gmt'
+import { gmtAngle, type Config } from '../config'
 import type { Dims, Materials } from './shared'
 import { Parts, extrusion, lume } from './dialDetails'
 
@@ -167,9 +168,15 @@ export function createHands(c:Config,d:Dims,m:Materials) {
   sweep.mount(second)
   second.position.z = 1.44
   root.add(second)
+  const gmt = c.movement==='NH34' ? createGmtHand(d,m,c) : null
+  if(gmt)root.add(gmt)
   return {
     root,
     update(seconds:number,strength:number,explode:number) {
+      if(gmt){
+        gmt.rotation.z = gmtAngle(seconds,c.gmtOffset)
+        gmt.position.z = -explode*1.4
+      }
       hour.rotation.z = -2*Math.PI*seconds/43200
       minute.rotation.z = -2*Math.PI*seconds/3600
       second.rotation.z = -2*Math.PI*seconds/60

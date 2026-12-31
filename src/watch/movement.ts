@@ -126,7 +126,7 @@ function caseback(c:Config,d:Dims,m:Materials) {
     ctx.textAlign = 'center'
     ctx.font = '600 1px Arial'
     arcedText(ctx,'S A P P H I R E   •   C R Y S T A L',(inner+outer)/2,0,.049)
-    arcedText(ctx,'A U T O M A T I C   •   M E C H A N I C A L',(inner+outer)/2,Math.PI,-.049,true)
+    arcedText(ctx,c.movement==='Manual'?'H A N D   W O U N D':'A U T O M A T I C   •   M E C H A N I C A L',(inner+outer)/2,Math.PI,-.049,true)
     for(const dir of [-1,1]) {
       ctx.beginPath()
       ctx.arc(dir*(inner+outer)/2,0,.23,0,tau)
@@ -141,6 +141,7 @@ function caseback(c:Config,d:Dims,m:Materials) {
 export function createMovement(c:Config,d:Dims,m:Materials) {
   const movement = rearGroup()
   const rotor = rearGroup()
+  rotor.visible = c.movement!=='Manual'
   const balance = new T.Group()
   const back = caseback(c,d,m)
   const r = d.dialR-.11

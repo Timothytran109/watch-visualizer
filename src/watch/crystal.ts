@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Config } from '../config'
+import { hasDate, type Config } from '../config'
 import type { Dims } from './shared'
 import { tau, turn } from './caseHelpers'
 
@@ -66,7 +66,7 @@ export function createCrystal(c:Config,d:Dims) {
     section.push([x,upper(x)])
   }
   turn(group,sapphire(),section,160).renderOrder = 5
-  if(c.magnifier && c.movement !== 'NH38') {
+  if(c.magnifier && hasDate(c)) {
     const lens = new T.Mesh(lensGeometry(d.dialR*.765,upper),new T.MeshPhysicalMaterial({
       color:0xf9fdff,roughness:.005,ior:1.76,transmission:1,thickness:3.1,specularIntensity:.62,
       specularColor:0xd2deff

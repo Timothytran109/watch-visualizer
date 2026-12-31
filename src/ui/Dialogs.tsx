@@ -3,7 +3,7 @@ import { FitGuide, NH38Reference } from './FitGuide'
 import { useRef, useState, useEffect, type ReactNode } from 'react'
 import { Copy, Pencil, Trash2, Upload, Download, X, ExternalLink, ArrowRight } from 'lucide-react'
 import { type Saved, type Build, diameterError, download, parseFile, toFile, total, isLink, validPrice } from '../builds'
-import { colorName } from '../config'
+import { hasDate, colorName } from '../config'
 import { dimensions } from '../watch/shared'
 import { Tool, Swatch } from './controls'
 
@@ -35,11 +35,11 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
   const close=()=>open(null)
   const c=build.config,d=dimensions(c)
   const summary=[
-    ['Case',c.size+' mm · '+c.caseMetal],['Bezel',c.bezel+' · '+c.bezelMetal],
+    ['Case',c.size+' mm · '+(c.caseShape??'Classic')+' · '+c.caseMetal],['Bezel',c.bezel+' · '+c.bezelMetal],
     ['Dial',colorName(c)+' · '+c.finish],['Hands',c.hands+' · '+c.handMetal],
     ['Indices',c.indices+' · '+c.indexMetal],['Bracelet',c.bracelet+(c.bracelet==='Leather'?'':' · '+c.outerMetal+' / '+c.centerMetal)],
-    ['Crystal',c.crystal+' sapphire'+(c.magnifier&&c.movement!=='NH38'?' · lens':'')],
-    ['Movement',c.movement+' · '+(c.movement==='NH38'?(c.openHeart?'Open heart':'No date'):c.movement==='NH36'?'Day and date':'Date')],
+    ['Crystal',c.crystal+' sapphire'+(c.magnifier&&hasDate(c)?' · lens':'')],
+    ['Movement',c.movement+' · '+(c.movement==='NH34'?'Date · GMT '+(c.gmtOffset??0)+' h':!hasDate(c)?(c.movement==='NH38'&&c.openHeart?'Open heart':'No date'):c.movement==='NH36'?'Day and date':'Date')],
     ['Lume (hands / indices)',c.handGlow+' / '+c.indexGlow],
     ['Modeled lug width',d.lugWidth+' mm'],['Modeled lug to lug',d.lugY*2+' mm']
   ]

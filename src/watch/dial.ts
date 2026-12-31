@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Config } from '../config'
+import { hasDate, type Config } from '../config'
 import type { Assembly, Dims, Materials } from './shared'
 import { createHands } from './hands'
 import { createMarkers } from './markers'
@@ -60,7 +60,7 @@ export function createDial(c:Config,d:Dims,m:Materials):Assembly {
   face.holes.push(pivot)
   const balance = c.movement==='NH38' && c.openHeart
     ? createBalance(c,m,face,details,root) : undefined
-  if (c.movement !== 'NH38') calendar(c,d.dialR*.765,m,face,details,disks)
+  if (hasDate(c)) calendar(c,d.dialR*.765,m,face,details,disks)
   if (c.branding) emblem(details,m.metal(c.indexMetal),m.metal(c.indexMetal,'dark'),d.dialR/14.15)
   details.mount(dial)
   const illuminate = createMarkers(c,d,m,dial)

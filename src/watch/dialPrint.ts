@@ -1,6 +1,6 @@
 import { Color } from 'three'
 import { getArtwork } from '../artwork'
-import type { Config } from '../config'
+import { hasDate, dialLabel, type Config } from '../config'
 
 const tau = 2*Math.PI
 const pixels = 2048
@@ -81,7 +81,8 @@ function caption(ctx:CanvasRenderingContext2D,text:string,y:number,size:number,w
 
 export function dialPrint(c:Config,r:number) {
   const artwork = c.artwork ? getArtwork(c.artwork) : undefined
-  const key = JSON.stringify([c.artScale,c.artRotation,c.dial,c.finish,c.branding,c.brand,c.secondary,c.ink,c.indices,c.movement,c.openHeart,r])
+  const secondary = dialLabel(c)
+  const key = JSON.stringify([c.artScale,c.artRotation,c.dial,c.finish,c.branding,c.brand,secondary,c.ink,c.indices,c.movement,c.openHeart,r])
   if(lastPrint?.key === key && lastPrint.artwork === artwork) return lastPrint.canvas
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = pixels
@@ -109,7 +110,7 @@ export function dialPrint(c:Config,r:number) {
   // Contact shade stays local to each applied marker, below the metal.
   if (c.indices === 'Baton') {
     for (let i=0;i<12;i++) {
-      if (i===3 && c.movement !== 'NH38') continue
+      if (i===3 && hasDate(c)) continue
       if (i===9 && c.movement==='NH38' && c.openHeart) continue
       ctx.save()
       ctx.rotate(i*tau/12)
@@ -139,12 +140,25 @@ export function dialPrint(c:Config,r:number) {
     ctx.rotate(tau/240)
   }
   ctx.globalAlpha = 1
+  if(c.movement==='NH34'){
+    ctx.save()
+    ctx.font = '600 .84px Arial, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    for(let hour=1;hour<=24;hour++){
+      const angle = hour*tau/24
+      // Leave clearance for the lens at three and the emblem at twelve.
+      const radius = hour===6 ? 8 : hour===24 ? 8.85 : 8.55
+      ctx.fillText(hour%2?'·':String(hour),radius*Math.sin(angle),-radius*Math.cos(angle))
+    }
+    ctx.restore()
+  }
   if (c.branding) {
     ctx.fillStyle = c.ink
     // Lettering sits above and below the hand stack within the clear zone.
     caption(ctx,c.brand,-4.70,1.33,8.95,.153,'600 $px Georgia, "Times New Roman", serif')
-    caption(ctx,c.secondary,5.30,.825,8.3,.155,'600 $px Arial, sans-serif')
-    if(c.secondary) {
+    caption(ctx,secondary,5.30,.825,8.3,.155,'600 $px Arial, sans-serif')
+    if(secondary) {
       ctx.strokeStyle = c.ink
       ctx.globalAlpha = .75
       ctx.lineWidth = .041

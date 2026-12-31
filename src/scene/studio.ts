@@ -22,9 +22,9 @@ export interface Session {
 export const newSession:Session={light:defaultLight,view:'Perspective',auto:false,explode:0,time:'10:10',live:false,quality:'Balanced'}
 
 const components = [
-  { build:createCase, keys:['size','caseMetal','bezel','bezelMetal','crystal','magnifier','movement','branding','brand'] },
+  { build:createCase, keys:['size','caseShape','caseMetal','bezel','bezelMetal','crystal','magnifier','movement','branding','brand'] },
   { build:createBracelet, keys:['size','bracelet','outerMetal','centerMetal','leather'] },
-  { build:createDial, keys:['size','movement','openHeart','dial','finish','hands','handMetal','secondColor','indices','indexMetal','handPigment','handGlow','indexPigment','indexGlow','lume','branding','brand','secondary','ink','date','weekday','artwork','artScale','artRotation'] }
+  { build:createDial, keys:['size','movement','gmtOffset','openHeart','dial','finish','hands','handMetal','secondColor','indices','indexMetal','handPigment','handGlow','indexPigment','indexGlow','lume','branding','brand','secondary','manualSecondary','ink','date','weekday','artwork','artScale','artRotation'] }
 ] satisfies {build:typeof createCase, keys:(keyof Config)[]}[]
 
 export class Studio {

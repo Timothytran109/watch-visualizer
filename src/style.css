@@ -219,3 +219,4 @@ dialog::backdrop{background:#191b183d;backdrop-filter:blur(4px)}
 .diameterChoices button{flex:1;min-height:32px;border:1px solid #deded8;background:white;border-radius:6px;font-size:12px}
 .diameterChoices button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
 .reference input[aria-invalid=true]{outline:1px solid #a94734}
+.choices:has(>button:nth-child(5)):not(:has(>button:nth-child(7))){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}

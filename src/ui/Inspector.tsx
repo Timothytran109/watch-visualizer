@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw, Upload } from 'lucide-react'
 import { prepareArtwork } from '../artwork'
-import { type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
+import { hasDate, caseShapes, dialLabel, type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
 import { Choice, Swatches, Color, Toggle, Slider, Tool } from './controls'
 
 const groups=['Case & bezel','Dial','Hands','Indices','Bracelet','Crystal','Movement','Lume','Branding'] as const
@@ -71,6 +71,7 @@ function DialArtwork({c,patch}:{c:Config,patch:Change}){
 function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:Change,night:boolean,toggleNight:()=>void}){
   switch(group){
     case 'Case & bezel':return <>
+      <Choice label="Case shape" items={caseShapes} value={c.caseShape??'Classic'} onChange={caseShape=>patch({caseShape})}/>
       <Choice label="Diameter" value={c.size} items={sizes} unit=" mm" onChange={size=>patch({size})}/>
       <Alloy label="Case metal" value={c.caseMetal} dual onChange={caseMetal=>patch({caseMetal})}/>
       <Choice label="Bezel" value={c.bezel} items={bezels} onChange={bezel=>patch({bezel})}/>
@@ -100,14 +101,18 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
     </>
     case 'Crystal':return <>
       <Choice label="Sapphire profile" items={crystals} value={c.crystal} onChange={crystal=>patch({crystal})}/>
-      {c.movement!=='NH38'&&<Toggle label="Date magnifier" value={c.magnifier} onChange={magnifier=>patch({magnifier})}/>}
+      {hasDate(c)&&<Toggle label="Date magnifier" value={c.magnifier} onChange={magnifier=>patch({magnifier})}/>}
     </>
     case 'Movement':return <>
-      <Choice label="Automatic caliber" items={movements} value={c.movement} onChange={movement=>patch({movement})}/>
+      <Choice label="Caliber" items={movements} value={c.movement} onChange={movement=>patch({movement})}/>
       {c.movement==='NH38'?<>
         <Toggle label="Open heart" value={c.openHeart} onChange={openHeart=>patch({openHeart})}/>
         <p className="note">Three hands, no date. The balance opening follows the <a href="https://www.timemodule.com/upload/category/27/spec_sheet/NH38_SS.pdf#page=8" target="_blank" rel="noreferrer">NH38A drawing</a>. Check the actual dial and case before purchase.</p>
-      </>:<>
+      </>:!hasDate(c)?<p className="note">Hand-wound concept with three hands, no date and no rotor.</p>:<>
+        {c.movement==='NH34'&&<>
+          <Slider label="GMT offset" min={-12} max={14} step={1} units=" h" value={c.gmtOffset??0} onChange={gmtOffset=>patch({gmtOffset})}/>
+          <p className="note">The red arrow shows a second time on the 24-hour scale. Offset is relative to the main hands. The date stays fixed.</p>
+        </>}
         <Slider label="Date" min={1} max={31} step={1} units="" value={c.date} onChange={date=>patch({date})}/>
         {c.movement==='NH36'&&<Choice label="Day" items={weekdays} value={c.weekday} onChange={weekday=>patch({weekday})}/>}
       </>}
@@ -130,7 +135,7 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
       <Toggle label="Show branding" value={c.branding} onChange={branding=>patch({branding})}/>
       {c.branding&&<>
         <label className="textField">Brand<input maxLength={24} value={c.brand} onChange={e=>patch({brand:e.target.value})}/></label>
-        <label className="textField">Secondary text<input maxLength={24} value={c.secondary} onChange={e=>patch({secondary:e.target.value})}/></label>
+        <label className="textField">Secondary text<input maxLength={24} value={dialLabel(c)} onChange={e=>patch(c.movement==='Manual'?{manualSecondary:e.target.value}:{secondary:e.target.value})}/></label>
         <Color label="Text color" value={c.ink} onChange={ink=>patch({ink})}/>
       </>}
     </>

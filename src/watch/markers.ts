@@ -1,5 +1,5 @@
 import * as T from 'three'
-import type { Config } from '../config'
+import { hasDate, type Config } from '../config'
 import type { Dims, Materials } from './shared'
 import { Parts, extrusion, lume, rect, facetFrame } from './dialDetails'
 
@@ -103,7 +103,7 @@ export function createMarkers(c:Config,d:Dims,m:Materials,root:T.Group) {
   const parts = new Parts()
   const S = d.dialR/14.15
   for (let i=0;i<12;i++) {
-    if (i===3 && c.movement !== 'NH38') continue
+    if (i===3 && hasDate(c)) continue
     if (i===9 && c.movement === 'NH38' && c.openHeart) continue
     const theta = i*Math.PI/6
     const x = Math.sin(theta), y = Math.cos(theta)

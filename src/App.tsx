@@ -119,7 +119,7 @@ export function App(){
         {error&&<p className="problem">{error}</p>}
         <div className={'titleBlock'+(view==='Macro'||view==='Bracelet'||zoom>1.25?' near':'')}>
           <button className="buildName anchor" aria-label="Choose preset" onClick={()=>open('presets')}><span>{build.name}</span><ChevronDown size={18}/></button>
-          <div className="metadata">{c.size} mm <i/>{c.movement} Automatic</div>
+          <div className="metadata">{c.size} mm <i/>{c.movement==='Manual'?'Hand-wound':c.movement+' Automatic'}</div>
         </div>
         <div className="stageTools">
           <button className="lightButton anchor" aria-label="Lighting" onClick={()=>open('lighting')}><Sun/><span>{light.environment}</span><ChevronDown size={14}/></button>

@@ -1,5 +1,5 @@
 import { isArtwork } from './artwork.ts'
-import { initial, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
+import { initial, caseShapes, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
 
 export type Part={name:string,price:string,url:string}
 export interface Build {
@@ -41,6 +41,20 @@ export function readBuild(value:unknown):Build {
   for(const k of Object.keys(config) as (keyof Config)[]){
     if(!valid(k,value.config[k]))throw Error('Invalid setting: '+k)
     Object.assign(config,{[k]:value.config[k]})
+  }
+  const {caseShape,gmtOffset,manualSecondary}=value.config
+  if(manualSecondary!==undefined){
+    if(typeof manualSecondary!=='string'||manualSecondary.length>24)throw Error('Invalid manual dial text.')
+    config.manualSecondary=manualSecondary
+  }
+  if(caseShape!==undefined){
+    const shape=caseShapes.find(item=>item===caseShape)
+    if(!shape)throw Error('Invalid case shape.')
+    config.caseShape=shape
+  }
+  if(gmtOffset!==undefined){
+    if(typeof gmtOffset!=='number'||!Number.isInteger(gmtOffset)||gmtOffset< -12||gmtOffset>14)throw Error('Invalid GMT offset.')
+    config.gmtOffset=gmtOffset
   }
   const {artwork,artScale,artRotation}=value.config
   if(artwork!==undefined){
