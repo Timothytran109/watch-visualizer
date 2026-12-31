@@ -13,6 +13,7 @@ export PW_CHANNEL=msedge
 npm run test:browser
 node tests/artwork.mjs
 node tests/phase1.mjs
+node tests/components.mjs
 node tests/foundation.mjs
 node tests/performance.mjs
 ```
