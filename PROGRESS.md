@@ -92,3 +92,19 @@ The [acceptance criteria](docs/specs/phase-1b.md) cover T-9 through T-16. The pl
 - Local reports are documented in [README](README.md#local-usage-reports). The pinned CLI was tested offline with a synthetic 60-token session and a separate neighboring project. The exact-project report excluded the neighbor. Nonpersistent calls use the separate result report. No usage logs are tracked.
 
 All 21 unit tests passed. The production build succeeded with a 950.5 kB minified main bundle and the existing Vite size warning. Edge passed the component, artwork, browser, foundation and Phase 1 suites. The component check covered selection, save and reload, JSON, a 3200-pixel PNG and 390-pixel layout. The rotating default at 1280 × 800 on M2 Metal measured 60.0 callbacks per second over 100 intervals and 16.8 ms p95, compared with 60.0 and 16.7 ms in Phase 1. This short test does not measure every combination or physical mobile performance.
+
+## NH38 visual audit | Captures ready, scoring open
+
+[tests/nh38-audit.mjs](tests/nh38-audit.mjs) captures Emerald Open Heart in Studio light at 10:10 with a fixed animation phase, 1440 × 940. [The captures](docs/screenshots/nh38-audit/) cover 36, 40 and 41 mm, open and closed, in Front, Macro, Side, Back and Bracelet, plus Macro and Back close-ups. The files are WebP copies at quality 92. The script writes the original PNGs.
+
+```sh
+DETAIL=1 node tests/nh38-audit.mjs 40 test-results/nh38-audit open closed
+```
+
+These ran in Edge 159.0.4402.72 on Linux with SwiftShader software rendering (`SOFTWARE=1`) and Node 26.15.1. There were no console errors. The 21 unit tests and the build passed. The Edge regression suites and frame pacing were not run. Only the 40 mm open Macro and Back views and their close-ups have been inspected. No scores are assigned yet.
+
+| Finding | Evidence | Status |
+| --- | --- | --- |
+| The balance has two positions. Through the dial it is at x -6.83, y -0.56 mm. On the back it is at x 6.86, y 4.69 mm in the same watch coordinates. One physical balance needs one axis | src/watch/openHeart.ts `aperture`, src/watch/movement.ts `balance.position` (mirrored by `rearGroup`), [front](docs/screenshots/nh38-audit/40-open-Macro.webp), [back](docs/screenshots/nh38-audit/40-open-Back.webp) | Confirmed in code and captures |
+| Curved bridge and rotor bevels break into alternating light and dark dashes | [Back close-up](docs/screenshots/nh38-audit/40-open-Back-zoom.webp). Flat normals on each bevel segment are the suspected cause | Visible, cause not tested. Recheck on a GPU |
+| Screw and jewel shading reads as a wide dark halo, not a tight contact shadow | Same close-up. See `seat` in src/watch/movement.ts | Visual judgment. Recheck on a GPU |
