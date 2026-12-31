@@ -1,7 +1,7 @@
 export const weekdays = ['MON','TUE','WED','THU','FRI','SAT','SUN'] as const
 export const movements = ['NH35','NH36','NH38','NH34','Manual'] as const
 export const chapterRings = ['Original','Black','Silver','Blue'] as const
-export const caseShapes = ['Classic','Cushion','Octagonal'] as const
+export const caseShapes = ['Classic','Cushion','Octagonal','Diver','Vintage','Integrated'] as const
 export function hasDate(c:Config){
   return c.movement!=='NH38' && c.movement!=='Manual'
 }
@@ -17,14 +17,30 @@ export const pigments = ['Blue', 'Green', 'Yellow', 'Vintage cream'] as const
 export const sizes = [36,39,40,41] as const
 export const cases = [...metals, 'Two-tone'] as const
 export const bezels = ['Fluted','Smooth','Dive'] as const
-export const finishes = ['Sunburst','Matte','Lacquer','Linen','Guilloché','Stardust','Frost','Stone'] as const
-export const hands = ['Dauphine','Baton','Sword','Mercedes','Leaf','Pencil'] as const
+export const finishes = ['Sunburst','Matte','Lacquer','Linen','Guilloché','Stardust','Frost','Stone','Meteorite','Mother of pearl','Enamel','Skeleton','Aventurine','Waffle'] as const
+export const hands = ['Dauphine','Baton','Sword','Mercedes','Leaf','Pencil','Snowflake','Cathedral','Syringe','Skeleton'] as const
 export const markers = ['Baton','Roman','Arabic'] as const
-export const straps = ['Jubilee','Oyster','Leather'] as const
+export const straps = ['Jubilee','Oyster','Leather','Rubber','NATO','Mesh','Beads of rice'] as const
 export const crystals = ['Flat','Double dome'] as const
 export type Metal = typeof metals[number]
 export type Pigment = typeof pigments[number]
+export const insertMaterials=['Ceramic','Aluminum','Sapphire'] as const
+export const insertScales=['Elapsed','Countdown','GMT'] as const
+export const crownPositions=[3,4,9] as const
+export const insertColors:Record<string,string>={
+  Black:'#12141a',Navy:'#102c60',Blue:'#1254a0',Teal:'#006367',Green:'#08543d',
+  Burgundy:'#711528',Red:'#ae1822',Orange:'#ed681e',Brown:'#593627',White:'#eeeae0'
+}
 export interface Config {
+  insertColor?:string
+  insertSecond?:string
+  insertMaterial?:typeof insertMaterials[number]
+  insertScale?:typeof insertScales[number]
+  hourColor?:string
+  minuteColor?:string
+  crownPosition?:typeof crownPositions[number]
+  crownGuards?:boolean
+  taper?:number
   chapterRing?:typeof chapterRings[number]
   caseShape?:typeof caseShapes[number]
   gmtOffset?:number
