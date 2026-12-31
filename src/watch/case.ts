@@ -8,20 +8,29 @@ import { createMovement } from './movement'
 
 /** Sweep a chamfered section down the wrist. The inner faces stay parallel
  * beyond the round case so both end links can sit between the lugs. */
-function lugs(root:T.Group,d:Dims,m:Materials,metal:Metal) {
+function lugs(root:T.Group,d:Dims,m:Materials,metal:Metal,shape:Config['caseShape']) {
   const L = d.lugY
   const stations = Array.from({length:33},(_,i)=>(L-.52)*i/32)
   stations.push(L-.33,L-.18,L-.08,L-.025,L)
+  // Short support sections at the breaks keep the octagonal facets crisp.
+  if(shape==='Octagonal'){
+    for(const y of [L*.37,L*.73]) stations.push(y-.06,y,y+.06)
+    stations.sort((a,b)=>a-b)
+  }
   const sections = stations.map(y=>{
     const t = y/L
     const inner = Math.max(d.lugWidth/2,Math.sqrt(Math.max(0,(d.r-1.46)**2-y*y)))
-    const outer = T.MathUtils.lerp(d.r+.02,d.lugWidth/2+2.6,t*t*(1.77-.77*t))
+    // Vary the outline only. Preserve the circular seat, stem and lug opening.
+    const taper = shape==='Cushion' ? t**4.6
+      : shape==='Octagonal' ? Math.min(1,Math.max(0,(t-.37)/.36))
+      : t*t*(1.77-.77*t)
+    const outer = T.MathUtils.lerp(d.r+.02,d.lugWidth/2+2.6,taper)
     // Round over the toe, turn down the shoulder and narrow its polished bevel.
     const cut = .52-Math.sqrt(.52**2-Math.max(0,y-L+.52)**2)
     const u = inner+cut*.39, v = outer-cut*.65
     const top = .73-1.33*t**3-cut
     const base = -4.67-.74*t*t+cut*.85
-    const bevel = .14+.31*t*t
+    const bevel = shape==='Octagonal' ? .52 : .14+.31*t*t
     const rise = Math.min(.3,(v-u)*.063)
     // [X, Z, finish, local occlusion, blend normals into the next surface]
     const section:number[][] = [
@@ -145,7 +154,7 @@ export function createCase(c:Config,d:Dims,m:Materials):Assembly {
     p.setX(i,x-Math.sign(x)*.72*overlap*shoulder)
   }
   ring(root,shadow,r-.6,.12,.94)
-  lugs(root,d,m,metal)
+  lugs(root,d,m,metal,c.caseShape)
   crown(root,d,m,c.caseMetal==='Two-tone'?'Yellow gold':metal)
 
   const rehaut = new T.Group()

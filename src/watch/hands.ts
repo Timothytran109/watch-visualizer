@@ -67,6 +67,25 @@ function profiles(style:Config['hands'],L:number,isHour:boolean):Section[] {
       [-0.86,w*0.55,0],[0,w*0.83,0],[1.04,w*0.83,0],[1.06,w*0.83,w*0.45],
       [L-0.42,w*0.83,w*0.45],[L-0.40,w*0.83,0],[L,w*0.83,0],
     ]
+    case 'Leaf': {
+      // A narrow neck swells into a convex blade with a tapered luminous vein.
+      const blade:Section[]=[[-.82,w*.24,0],[0,w*.48,0],[L*.12,w*.33,0]]
+      for(let i=1;i<=32;i++){
+        const t=i/32
+        const width=w*(.33*(1-t)+1.07*Math.sin(Math.PI*t)**1.55)+.012
+        const vein=t>.12&&t<.78 ? w*.52*Math.sin(Math.PI*(t-.12)/.66)**1.3 : 0
+        blade.push([L*(.12+.88*t),width,vein])
+      }
+      return blade
+    }
+    case 'Pencil': {
+      const shoulder=L-w*2.48
+      return [
+        [-.96,w*.50,0],[.56,w*.50,0],[1.03,w*1.05,0],[1.31,w*1.05,0],
+        [1.34,w*1.05,w*.69],[shoulder-.12,w*1.05,w*.69],
+        [shoulder,w*1.05,w*.62],[L-w*1.02,w*.44,0],[L,.012,0],
+      ]
+    }
     case 'Sword':return [
       [-1,w*0.55,0],[1.12,w*0.73,0],[1.20,w*0.75,w*0.39],[L*0.69,w*1.4,w],
       [L*0.92,w*0.37,0],[L,0.012,0],

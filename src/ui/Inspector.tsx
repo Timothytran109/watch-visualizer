@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw } from 'lucide-react'
-import { type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, colorName, inkFor, weekdays } from '../config'
+import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw, Upload } from 'lucide-react'
+import { prepareArtwork } from '../artwork'
+import { type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
 import { Choice, Swatches, Color, Toggle, Slider, Tool } from './controls'
 
 const groups=['Case & bezel','Dial','Hands','Indices','Bracelet','Crystal','Movement','Lume','Branding'] as const
@@ -33,6 +34,40 @@ function LumePicker({label,value,onChange,day}:{label:string,value:Pigment,onCha
     <button type="button" key={name} aria-pressed={value===name} aria-label={name} title={name} style={{backgroundColor:colors[i]}} onClick={()=>onChange(name)}/>)}</div></div>
 }
 
+function DialArtwork({c,patch}:{c:Config,patch:Change}){
+  const [error,setError]=useState('')
+  const [loading,setLoading]=useState(false)
+  const input=useRef<HTMLInputElement>(null)
+  return <>
+    <div className="actions" style={{marginTop:0}}>
+      <label className="outline file"><Upload/>{loading?'Preparing…':c.artwork?'Replace image':'Upload dial image'}
+        <input ref={input} type="file" disabled={loading} accept="image/png,image/jpeg,image/webp" aria-label="Upload dial image" onChange={async e=>{
+          const file=e.target.files?.[0]
+          if(!file)return
+          e.target.value=''
+          setLoading(true)
+          setError('')
+          try{
+            const artwork=await prepareArtwork(file)
+            if(input.current)patch({artwork,artScale:1,artRotation:0})
+          }catch(err){
+            setError(err instanceof Error?err.message:'Choose a valid PNG, JPEG or WebP image.')
+          }finally{setLoading(false)}
+        }}/>
+      </label>
+      {c.artwork&&<button type="button" disabled={loading} className="outline" onClick={()=>{
+        setError('')
+        patch({artwork:undefined,artScale:undefined,artRotation:undefined})
+      }}>Remove image</button>}
+    </div>
+    {error&&<p role="alert" className="note">{error}</p>}
+    {c.artwork&&<>
+      <Slider label="Image scale" value={c.artScale??1} min={.1} max={2} onChange={artScale=>patch({artScale})}/>
+      <Slider label="Image rotation" value={c.artRotation??0} min={-180} max={180} step={1} units="°" onChange={artRotation=>patch({artRotation})}/>
+    </>}
+  </>
+}
+
 function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:Change,night:boolean,toggleNight:()=>void}){
   switch(group){
     case 'Case & bezel':return <>
@@ -44,6 +79,7 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
     case 'Dial':return <>
       <Swatches label="Dial color" colors={dials} custom value={c.dial} onChange={dial=>patch({dial,...(c.ink===inkFor(c.dial)?{ink:inkFor(dial)}:{})})}/>
       <Choice label="Finish" items={finishes} value={c.finish} onChange={finish=>patch({finish})}/>
+      <DialArtwork c={c} patch={patch}/>
     </>
     case 'Hands':return <>
       <Choice label="Style" items={hands} value={c.hands} onChange={hands=>patch({hands})}/>
@@ -56,7 +92,10 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
     </>
     case 'Bracelet':return <>
       <Choice label="Style" items={straps} value={c.bracelet} onChange={bracelet=>patch({bracelet})}/>
-      {c.bracelet==='Leather'?<Color label="Leather color" value={c.leather} onChange={leather=>patch({leather})}/>:<Alloy label="Center links" value={c.centerMetal} onChange={centerMetal=>patch({centerMetal})}/>}
+      {c.bracelet==='Leather'?<>
+        <Swatches label="Leather shades" colors={leathers} value={c.leather} onChange={leather=>patch({leather})}/>
+        <Color label="Leather color" value={c.leather} onChange={leather=>patch({leather})}/>
+      </>:<Alloy label="Center links" value={c.centerMetal} onChange={centerMetal=>patch({centerMetal})}/>}
       <Alloy label={c.bracelet==='Leather'?'Clasp':'Outer links'} value={c.outerMetal} onChange={outerMetal=>patch({outerMetal})}/>
     </>
     case 'Crystal':return <>

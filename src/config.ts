@@ -13,6 +13,9 @@ export const crystals = ['Flat','Double dome'] as const
 export type Metal = typeof metals[number]
 export type Pigment = typeof pigments[number]
 export interface Config {
+  artwork?:string
+  artScale?:number
+  artRotation?:number
   movement: typeof movements[number]
   openHeart: boolean
   size: typeof sizes[number]
@@ -55,7 +58,11 @@ export const initial: Config = {
 
 export const dials:Record<string,string> = {
   Champagne:initial.dial, Silver:'#bfc3ca', White:'#f7f6f2', Black:'#191b20', Navy:'#123965',
-  'Ice blue':'#88c4da', Forest:'#14533c', Burgundy:'#792b3d', Cream:'#e4d8b7'
+  'Ice blue':'#88c4da', Forest:'#14533c', Burgundy:'#792b3d', Cream:'#e4d8b7',
+  'Deep teal':'#075b61', Copper:'#ce8053', 'Royal purple':'#553279', Salmon:'#ebae96', Slate:'#4c5663'
+}
+export const leathers = {
+  Onyx:'#181719', Espresso:initial.leather, Cognac:'#a4592c', Oxblood:'#5b2028', Indigo:'#202c47'
 }
 export const colorName=(c:Config)=>Object.keys(dials).find(k=>dials[k]===c.dial)??'Custom'
 export function inkFor(hex:string){
@@ -73,7 +80,20 @@ export const presets = [
   preset('Midnight Gold',{size:39,dial:dials.Black,finish:'Lacquer',caseMetal:'Yellow gold',bezelMetal:'Yellow gold',indices:'Roman',bracelet:'Leather',leather:'#181719'}),
   preset('Heritage Cream',{movement:'NH38',openHeart:false,caseMetal:'Rose gold',bezel:'Smooth',bezelMetal:'Rose gold',indexMetal:'Rose gold',handMetal:'Rose gold',indices:'Arabic',dial:dials.Cream,finish:'Matte',bracelet:'Leather'}),
   preset('Atlantic Sport',{...silver,movement:'NH36',size:41,dial:dials.Navy,bezel:'Dive',hands:'Mercedes',bracelet:'Oyster',secondColor:'#cd4f2e'}),
-  preset('Sterling Silver',{...silver,bezel:'Smooth',hands:'Baton',bracelet:'Oyster',dial:dials.Silver,finish:'Matte',movement:'NH38',openHeart:false})
+  preset('Sterling Silver',{...silver,bezel:'Smooth',hands:'Baton',bracelet:'Oyster',dial:dials.Silver,finish:'Matte',movement:'NH38',openHeart:false}),
+  preset('Teal Reserve',{
+    ...silver,movement:'NH38',openHeart:true,size:39,dial:dials['Deep teal'],hands:'Sword',
+    bezel:'Smooth',bracelet:'Oyster',handPigment:'Blue',indexPigment:'Blue',handGlow:'Blue',indexGlow:'Blue'
+  }),
+  preset('Copper Atelier',{
+    movement:'NH38',openHeart:false,size:36,dial:dials.Copper,indices:'Roman',crystal:'Double dome',
+    bezel:'Smooth',bracelet:'Leather',leather:leathers.Espresso,handMetal:'Steel',secondColor:'#243348'
+  }),
+  preset('Amethyst Night',{
+    movement:'NH38',openHeart:true,size:36,dial:dials['Royal purple'],finish:'Lacquer',hands:'Baton',
+    handMetal:'Rose gold',indexMetal:'Rose gold',bezelMetal:'Rose gold',centerMetal:'Rose gold',
+    secondColor:'#df9778',handGlow:'Blue',indexGlow:'Vintage cream'
+  })
 ]
 function pick<T>(items:readonly T[]):T {return items[Math.floor(Math.random()*items.length)]}
 export function randomDesign(current:Config):Config{

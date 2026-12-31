@@ -32,3 +32,33 @@ test('dimension stack and lug positions scale for all sizes',()=>{
     assert.ok(d.dialR<d.crystalR&&d.crystalR<d.r&&d.r<d.pinY&&d.pinY<d.lugY)
   }
 })
+
+const nh38={...starter,config:{...initial,movement:'NH38' as const}}
+test('legacy version 1 builds leave the example diameter unset',()=>{
+  for(const build of [nh38,...presets.map(p=>({...starter,...p}))]){
+    const legacy=JSON.stringify({version:1,name:build.name,config:build.config,parts:build.parts})
+    const loaded=parseFile(legacy)
+    assert.equal(loaded.nh38DialDiameterMm,undefined)
+    assert.equal('nh38DialDiameterMm' in JSON.parse(toFile(loaded)),false)
+  }
+})
+test('NH38 diameters round trip through validation and version 1 files',()=>{
+  for(const nh38DialDiameterMm of [1,1.01,28.3,28.5,29.15,32.03,59.99,60]){
+    const build={...nh38,nh38DialDiameterMm}
+    assert.deepEqual(readBuild(build),build)
+    assert.deepEqual(parseFile(toFile(build)),build)
+  }
+})
+test('reject invalid diameters instead of silently discarding or coercing them',()=>{
+  for(const nh38DialDiameterMm of [null,'29.15',true,[],{},NaN,Infinity,-Infinity,-1,0,.99,28.501,60.01]){
+    const build={...nh38,nh38DialDiameterMm}
+    assert.throws(()=>readBuild(build),String(nh38DialDiameterMm))
+    assert.throws(()=>parseFile(JSON.stringify({version:1,...build})),String(nh38DialDiameterMm))
+  }
+})
+
+test('imported artwork must use bounded embedded PNG data',()=>{
+  for(const artwork of ['https://example.com/image.png','data:image/svg+xml;base64,AAA',null,42,'data:image/png;base64,iVBORw0KGgo'+'x'.repeat(1500000)]){
+    assert.throws(()=>readBuild({...starter,config:{...initial,artwork}}),/Invalid dial artwork/)
+  }
+})

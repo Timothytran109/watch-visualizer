@@ -1,6 +1,6 @@
 # Vellune handoff for the next lead
 
-The last application change before this handoff is `5dbe0a3`. Start from current `main` and inspect any later changes. The app is a working, local React and Three.js watch configurator. The immediate user goal is to plan a real NH38 build in Microsoft Edge. Preserve the 36 mm Champagne Classic default and the existing NH35 and NH36 designs.
+The app is a working, local React and Three.js watch configurator. The immediate user goal is to plan a real NH38 build in Microsoft Edge. Preserve the 36 mm Champagne Classic default and the existing NH35 and NH36 designs.
 
 ## Original vision
 
@@ -10,15 +10,15 @@ Read the [original project brief](docs/PROJECT_BRIEF.md) for the full vision, vi
 
 1. Read [README](README.md) for controls and architecture, [reference boundaries](docs/REFERENCES.md) for sourced dimensions and [progress](PROGRESS.md) for prior checks.
 2. Run `git status -sb`. Use Node 26 and npm 12. In a fresh checkout run `npm ci`, then `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Open [the studio](http://127.0.0.1:5173/).
-3. Select Emerald Open Heart and open Build summary. Expand NH38A dimensions & dial clearance. Edit the diameter, close the dialog and reopen it. The value resets to 28.50 mm. This is the first proposed change.
-4. Assign [the persistence task](docs/specs/nh38-dial-diameter.md) to one builder. The [roadmap](ROADMAP.md) holds follow-up work. These proposals have no implementation in this handoff.
+3. Select Emerald Open Heart and open Build summary. Expand NH38A dimensions & dial clearance. Enter 29.15 mm, close the dialog and reopen it. The active build should retain the diameter. Save the build and load it after a refresh to check persistence.
+4. Review the [implemented diameter contract](docs/specs/nh38-dial-diameter.md) before changing build data. The next [roadmap](ROADMAP.md) priority is to validate an actual NH38 build against supplier drawings.
 
 ## Coordinate work
 
 | Owner | Files or responsibility | Integration dependency |
 | --- | --- | --- |
 | Lead | Agree on data contracts, assign files, integrate and inspect the resulting diff | Give one writer ownership of shared files in each batch |
-| Build and UI builder | First task in the linked spec | Own the state changes end to end, including the tests |
+| Build and UI builder | Build schema, persistence and inspector controls | Own the state changes end to end, including the tests |
 | Researcher, in parallel if supplier references are available | Record part numbers, drawing revisions, source URLs, units and unknowns in a separate research note | No fit conclusions without a specific case and dial |
 | Graphics builder, for later visual tasks | Geometry in src/watch and lighting and rendering in src/scene | Coordinate changes to shared.ts and studio.ts with the lead |
 | Reviewer | Reproduce the issue on the base, then check the integrated change on Edge and report findings by severity | Review actual saves, exports and screenshots |
@@ -44,6 +44,6 @@ PW_CHANNEL=msedge node tests/performance.mjs
 git diff --check
 ```
 
-The original Chrome and Edge browser runs passed. At handoff, four unit tests and the production build passed again. Vite warns about a roughly 917 kB minified JavaScript bundle. Frame pacing is device-specific. The browser suite writes captures under test-results. Compare them manually with [the saved views](docs/screenshots/), including mobile, macro, back and mixed lume. These images are references, not automated pixel assertions.
+Frame pacing is device-specific. The browser suite writes captures under test-results. Compare them manually with [the saved views](docs/screenshots/), including mobile, macro, back and mixed lume. The saved views are visual references. The suite does not compare pixels automatically.
 
 Return the changed files, checks run and any skipped checks, before and after evidence, remaining uncertainties and the next action. Keep publication and deployment decisions with the user.

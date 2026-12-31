@@ -215,3 +215,7 @@ dialog::backdrop{background:#191b183d;backdrop-filter:blur(4px)}
 .comparison figcaption{text-align:center;font-size:13px;padding-bottom:14px}
 .comparison small{display:block;color:#666862;margin-top:3px}
 .measurements{display:grid;gap:16px}
+.diameterChoices{display:flex;gap:6px;margin-top:8px}
+.diameterChoices button{flex:1;min-height:32px;border:1px solid #deded8;background:white;border-radius:6px;font-size:12px}
+.diameterChoices button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.reference input[aria-invalid=true]{outline:1px solid #a94734}

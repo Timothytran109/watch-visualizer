@@ -25,3 +25,10 @@
 - Final npm run build, npm test (4 passing) and npm run test:browser passed. The last browser run additionally covered wrist sizing, NH38 overlap and gap values, mixed-color lume, fullscreen and branding. The production preview loaded Emerald Open Heart without external requests or browser errors. Vite warns about the 917 kB minified JS bundle (253 kB gzip).
 - Repeated node tests/performance.mjs after the viewport change. A 1227 × 980 buffer on Apple M2 delivered 60.0 animation callbacks per second, 16.67 ms p95 interval, over 100 intervals after 20 warmup frames. The test does not measure GPU completion.
 - Dev server address is http://127.0.0.1:5173/. Use the same origin to access saved builds. No external publish or push. For the next session, start with ROADMAP.md and recheck the illustrated geometry against real part drawings.
+
+## 2026-12-29 | NH38 persistence and custom dials
+
+- NH38 diameter now follows history, case changes, saved builds and JSON. Legacy files still show an example when the dimension is absent. The comparison remains a model estimate.
+- Added three NH38 designs, five dial colors, five leather shades and four diameter shortcuts.
+- Dial accepts local PNG, JPEG and WebP images. The centered overlay supports scale and rotation. Saved copies and exports embed a size-limited PNG. Browser quotas can limit the number of saved images.
+- Eight unit tests, build, Edge browser suite and Edge artwork test passed. Verified a transparent PNG on the dial after reimport and local save/reload. JPEG and WebP were not separately tested. The Vite bundle size warning remains. See docs/screenshots for artwork and desktop and mobile diameter captures.

@@ -1,3 +1,4 @@
+import { loadArtwork } from './artwork'
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Grid2X2, Redo2, Undo2, ChevronDown, Check, Sun, Moon, Camera, Maximize, Minimize, Box, Rotate3D, Layers, Minus, Plus, Clock3, Scan, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
 import { presets, randomDesign, type Config } from './config'
@@ -73,7 +74,19 @@ export function App(){
     }catch{setError('WebGL 2 is unavailable. Enable hardware acceleration or use a WebGL 2 browser.')}
     return ()=>studio.current?.dispose()
   },[])
-  useEffect(()=>{studio.current?.configure(c)},[c])
+  useEffect(()=>{
+    if(!c.artwork){studio.current?.configure(c);return}
+    let active=true
+    loadArtwork(c.artwork).then(()=>{
+      if(active)studio.current?.configure(c)
+    },()=>{
+      if(active){
+        studio.current?.configure({...c,artwork:undefined})
+        setNotice('Could not load dial image.')
+      }
+    })
+    return ()=>{active=false}
+  },[c])
   useEffect(()=>{studio.current?.settings(session)},[session])
   useEffect(()=>{if(notice){const id=setTimeout(()=>setNotice(''),2800);return ()=>clearTimeout(id)}},[notice])
   useEffect(()=>{

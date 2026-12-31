@@ -1,3 +1,4 @@
+import { isArtwork } from './artwork.ts'
 import { initial, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
 
 export type Part={name:string,price:string,url:string}
@@ -5,12 +6,13 @@ export interface Build {
   name:string
   config:Config
   parts:Part[]
+  nh38DialDiameterMm?:number
 }
 export type Saved=Build & {id:string}
 export const key='vellune:collection:1'
 export const blankParts=():Part[]=>['Case','Movement','Dial','Hands','Crown','Stem','Crystal','Bezel','Bracelet','Additional parts','Shipping','Tax'].map(name=>({name,price:'',url:''}))
 export const starter:Build={...presets[0],parts:blankParts()}
-export const toFile=(b:Build)=>JSON.stringify({version:1,name:b.name,config:b.config,parts:b.parts},null,2)
+export const toFile=(b:Build)=>JSON.stringify({version:1,name:b.name,config:b.config,parts:b.parts,nh38DialDiameterMm:b.nh38DialDiameterMm},null,2)
 const options={
   size:sizes,caseMetal:cases,bezel:bezels,bezelMetal:metals,finish:finishes,hands,indices:markers,
   handMetal:metals,indexMetal:metals,handPigment:pigments,handGlow:pigments,indexPigment:pigments,indexGlow:pigments,
@@ -26,6 +28,11 @@ function valid(k:keyof Config,v:unknown):boolean{
   if(k==='brand'||k==='secondary')return v.length<=24
   return /^#[a-f0-9]{6}$/i.test(v)
 }
+export const diameterError='Enter a dial diameter from 1 to 60 mm with up to two decimal places.'
+export function validDiameter(mm:unknown):mm is number {
+  return typeof mm==='number' && mm>=1 && mm<=60 && Math.round(mm*100)/100===mm
+}
+
 export function readBuild(value:unknown):Build {
   if(!record(value)||typeof value.name!=='string'||!value.name.trim()||value.name.length>48||
       !record(value.config)||!Array.isArray(value.parts)||value.parts.length!==blankParts().length)
@@ -35,12 +42,30 @@ export function readBuild(value:unknown):Build {
     if(!valid(k,value.config[k]))throw Error('Invalid setting: '+k)
     Object.assign(config,{[k]:value.config[k]})
   }
+  const {artwork,artScale,artRotation}=value.config
+  if(artwork!==undefined){
+    if(!isArtwork(artwork))throw Error('Invalid dial artwork.')
+    config.artwork=artwork
+    if(artScale!==undefined){
+      if(typeof artScale!=='number'||!Number.isFinite(artScale)||artScale<.1||artScale>2)throw Error('Invalid image scale.')
+      config.artScale=artScale
+    }
+    if(artRotation!==undefined){
+      if(typeof artRotation!=='number'||!Number.isFinite(artRotation)||Math.abs(artRotation)>180)throw Error('Invalid image rotation.')
+      config.artRotation=artRotation
+    }
+  }
   const parts=value.parts.map((p,i)=>{
     if(!record(p)||p.name!==starter.parts[i].name||typeof p.price!=='string'||!validPrice(p.price)||
        typeof p.url!=='string'||p.url.length>2048||p.url&&!isLink(p.url)) throw Error('Check parts prices and URLs.')
     return {name:starter.parts[i].name,price:p.price,url:p.url}
   })
-  return {name:value.name.trim(),config,parts}
+  const build:Build={name:value.name.trim(),config,parts}
+  if('nh38DialDiameterMm' in value){
+    if(!validDiameter(value.nh38DialDiameterMm)) throw Error(diameterError)
+    build.nh38DialDiameterMm=value.nh38DialDiameterMm
+  }
+  return build
 }
 export const validPrice=(s:string)=>s===''||/^\d{1,7}(\.\d{0,2})?$/.test(s)
 export const isLink=(s:string)=>{try{return ['http:','https:'].includes(new URL(s).protocol)}catch{return false}}

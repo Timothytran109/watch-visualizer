@@ -1,9 +1,10 @@
 import { Color } from 'three'
+import { getArtwork } from '../artwork'
 import type { Config } from '../config'
 
 const tau = 2*Math.PI
 const pixels = 2048
-let lastPrint: { key:string, canvas:HTMLCanvasElement }|undefined
+let lastPrint: { key:string, artwork:HTMLImageElement|undefined, canvas:HTMLCanvasElement }|undefined
 
 function brush(ctx:CanvasRenderingContext2D,r:number) {
   // Deterministic striations in texture space, filtered by mipmapping.
@@ -27,6 +28,37 @@ function brush(ctx:CanvasRenderingContext2D,r:number) {
   ctx.globalAlpha = 1
 }
 
+// Cross-cut satin finish. Broken cuts of varying length prevent a tiled weave.
+function linen(ctx:CanvasRenderingContext2D,r:number) {
+  let seed=2019
+  const random=()=> (seed=seed*16807%2147483647)/2147483647
+  ctx.save()
+  for(let axis=0;axis<2;axis++) {
+    for(let i=0;i<1900;i++) {
+      const x=r*(random()*2-1), y=r*(random()*2-1)
+      const length=r*(.08+random()**2*1.8)
+      const width=.009+random()**3*.055
+      ctx.fillStyle='rgba(20,12,8,.17)'
+      ctx.fillRect(x-length/2,y,length,width)
+      ctx.fillStyle='rgba(255,251,233,.15)'
+      ctx.fillRect(x-length/2,y+width,length,width*.65)
+    }
+    ctx.rotate(Math.PI/2)
+  }
+  ctx.restore()
+}
+
+// A smooth minute-track surround frames the engine-turned central field.
+function chapterBorder(ctx:CanvasRenderingContext2D,r:number) {
+  for(const [radius,stroke] of [[.883,'#140d0955'],[.887,'#fffbe8aa'],[.895,'#140d0966']] as const) {
+    ctx.beginPath()
+    ctx.arc(0,0,r*radius,0,tau)
+    ctx.lineWidth=.035
+    ctx.strokeStyle=stroke
+    ctx.stroke()
+  }
+}
+
 function caption(ctx:CanvasRenderingContext2D,text:string,y:number,size:number,width:number,kern:number,font:string) {
   if (!text) return
   const chars = [...text]
@@ -48,8 +80,9 @@ function caption(ctx:CanvasRenderingContext2D,text:string,y:number,size:number,w
 }
 
 export function dialPrint(c:Config,r:number) {
-  const key = JSON.stringify([c.dial,c.finish,c.branding,c.brand,c.secondary,c.ink,c.indices,c.movement,c.openHeart,r])
-  if(lastPrint?.key === key) return lastPrint.canvas
+  const artwork = c.artwork ? getArtwork(c.artwork) : undefined
+  const key = JSON.stringify([c.artScale,c.artRotation,c.dial,c.finish,c.branding,c.brand,c.secondary,c.ink,c.indices,c.movement,c.openHeart,r])
+  if(lastPrint?.key === key && lastPrint.artwork === artwork) return lastPrint.canvas
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = pixels
   const ctx = canvas.getContext('2d')!
@@ -58,6 +91,16 @@ export function dialPrint(c:Config,r:number) {
   ctx.translate(pixels/2,pixels/2)
   ctx.scale(pixels/(r*2),pixels/(r*2))
   if (c.finish === 'Sunburst') brush(ctx,r)
+  if (c.finish === 'Linen') linen(ctx,r)
+  if (c.finish === 'Guilloché') chapterBorder(ctx,r)
+  if (artwork && artwork.naturalWidth && artwork.naturalHeight) {
+    const scale = 2*r*(c.artScale ?? 1)/Math.max(artwork.naturalWidth,artwork.naturalHeight)
+    const width = artwork.naturalWidth*scale, height = artwork.naturalHeight*scale
+    ctx.save()
+    ctx.rotate((c.artRotation ?? 0)*tau/360)
+    ctx.drawImage(artwork,-width/2,-height/2,width,height)
+    ctx.restore()
+  }
   const base = new Color(c.dial)
   const dark = base.r*.22+base.g*.71+base.b*.07 < .16
   const ticks = dark ? '#f6f1dd' : '#30271c'
@@ -116,6 +159,6 @@ export function dialPrint(c:Config,r:number) {
     }
   }
   ctx.restore()
-  lastPrint = {key,canvas}
+  lastPrint = {key,artwork,canvas}
   return canvas
 }

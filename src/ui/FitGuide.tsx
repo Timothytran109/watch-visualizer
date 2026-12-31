@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { diameterError, validDiameter } from '../builds'
 import { sizes, type Config } from '../config'
 import { dimensions } from '../watch/shared'
 import { Choice, Slider } from './controls'
@@ -42,18 +43,51 @@ export function FitGuide({c,apply}:{c:Config,apply:(size:Config['size'])=>void})
   </>
 }
 
-export function NH38Reference({c}:{c:Config}){
-  const [blank,setBlank]=useState(28.5)
+interface ReferenceProps {
+  c:Config
+  diameter?:number
+  onChange:(mm:number)=>void
+}
+
+export function NH38Reference({c,diameter,onChange}:ReferenceProps){
+  // Keep partial keystrokes out of build history. Commit one edit on blur.
+  const [draft,setDraft]=useState<string>()
+  const text=draft??(diameter??28.5).toFixed(2)
+  const mm=Number(text)
+  const valid=/^\d+(?:\.\d{1,2})?$/.test(text) && validDiameter(mm)
   const opening=2*dimensions(c).dialR
-  const overlap=(blank-opening)/2
+  // Work in hundredths before halving to preserve half-hundredth clearances.
+  const difference=Math.round(mm*100)-Math.round(opening*100)
+  const radial=(Math.abs(difference)/200).toFixed(difference%2===0?2:3)
+  function commit(){
+    if(draft!==undefined && valid && mm!==diameter)onChange(mm)
+    setDraft(undefined)
+  }
   return <details className="reference">
     <summary>NH38A dimensions & dial clearance</summary>
     <p className="note">The <a href="https://www.timemodule.com/upload/category/27/spec_sheet/NH38_SS.pdf" target="_blank" rel="noreferrer">TMI drawing</a> gives a 27.40 mm movement, 29.36 mm with spacer, and 5.32 mm height. Page 8 shows a 28.50 ± 0.05 mm dial with the crown at 3.</p>
     {c.openHeart&&<p className="note">Opening center from hand axis, 6.827 mm left and 0.558 mm down. Maximum diameter 10.00 mm. The preview uses 7.60 mm.</p>}
     <label className="textField">Your dial diameter (mm)
-      <input type="number" min="1" max="60" step=".01" value={blank||''} onChange={e=>setBlank(Number(e.target.value))}/>
+      <input inputMode="decimal" value={text} aria-invalid={!valid} aria-describedby="diameter-result"
+        onChange={e=>setDraft(e.target.value)} onBlur={commit}
+        onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/>
     </label>
-    <p className="note">Modeled opening is {opening.toFixed(2)} mm. {blank>0&&blank<=60?(overlap>0?'Dial extends '+overlap.toFixed(2)+' mm past each edge.':'Dial has no overlap. Radial gap is '+Math.abs(overlap).toFixed(2)+' mm.'):'Enter a diameter from 1 to 60 mm.'}</p>
+    <div className="diameterChoices" role="group" aria-label="Example dial diameters in millimeters">
+      {[28.5,29,30,31].map(size=><button key={size} type="button" aria-pressed={valid&&mm===size}
+        onMouseDown={e=>e.preventDefault()}
+        onClick={()=>{
+          setDraft(undefined)
+          if(size!==diameter)onChange(size)
+        }}>{size.toFixed(2)}</button>)}
+    </div>
+    <p className="note" id="diameter-result" aria-live="polite">
+      {!valid?diameterError:<>
+        {diameter===undefined && draft===undefined && 'Example diameter. '}
+        Modeled opening is {opening.toFixed(2)} mm. {difference>0
+          ?'Dial extends '+radial+' mm past each edge.'
+          :difference<0?'Dial has no overlap. Radial gap is '+radial+' mm.':'No overlap or gap.'}
+      </>}
+    </p>
     <p className="note">This compares two circles only. Confirm the actual case seat, rehaut opening, dial feet and spacer with your supplier.</p>
   </details>
 }
