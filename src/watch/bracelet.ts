@@ -3,6 +3,7 @@ import {
   Matrix4, Mesh, Vector3, type Material, type BufferGeometry
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Config } from '../config'
 import type { Dims, Materials, Assembly } from './shared'
@@ -11,17 +12,22 @@ import { flexibleStrap, leatherStrap } from './leather'
 
 const yz=(y:number,z:number)=>new Vector3(0,y,z)
 
-// Close both halves around an elliptical wrist. Sample by arc length rather
+// Close both halves around a nearly round wrist. Sample by arc length rather
 // than spline parameter to keep hinge pitches even through the tightest turn.
-function wristPath(d:Dims,leather:boolean) {
+export function wristPath(d:Dims,leather:boolean) {
   const path=new CurvePath<Vector3>()
   const start=leather ? yz(d.pinY,d.pinZ) : yz(d.lugY,-2.94)
-  const side=Math.max(34.3,d.lugY+11.3)
-  const bend=yz(side,-24.5)
-  path.add(new CubicBezierCurve3(start,yz(start.y+8,-5.34),yz(side,-10.5),bend))
-  path.add(new CubicBezierCurve3(bend,yz(side,-40),yz(26.5,-47),yz(10.5,-48)))
+  const side=d.lugY+11.3
+  const back=claspZ(d)
+  const bend=yz(side,back*.49)
+  path.add(new CubicBezierCurve3(start,yz(start.y+6.5,-4.89),yz(side,back*.27),bend))
+  path.add(new CubicBezierCurve3(bend,yz(side,back*.77),yz(27,back+16.5*claspEnd/claspCurve),yz(claspEnd,back)))
   return path
 }
+// The strap is almost as deep as it is tall, like a watch closed on a stand.
+export const claspZ=(d:Dims)=>-1.76*(d.lugY+11.3)
+// The strap meets the clasp at this height. The clasp follows a wrist of this radius.
+const claspEnd=10.5,claspCurve=45
 
 function batch(parent:Group,geometry:BufferGeometry,material:Material,poses:Matrix4[],name:string) {
   const mesh=new InstancedMesh(geometry,material,poses.length)
@@ -108,9 +114,23 @@ function steelLinks(c:Config,d:Dims,m:Materials,path:CurvePath<Vector3>) {
   return half
 }
 
+// Bend a flat plate toward the wrist and turn its normals with it.
+function curve(plate:BufferGeometry) {
+  const p=plate.getAttribute('position'),n=plate.getAttribute('normal')
+  for(let i=0;i<p.count;i++) {
+    const y=p.getY(i),slope=y/claspCurve
+    p.setZ(i,p.getZ(i)+(y*y-claspEnd**2)/(2*claspCurve))
+    const ny=n.getY(i)-slope*n.getZ(i),length=Math.hypot(n.getX(i),ny,n.getZ(i))
+    n.setXYZ(i,n.getX(i)/length,ny/length,n.getZ(i)/length)
+  }
+}
+
 function clasp(c:Config,d:Dims,m:Materials) {
   const root=new Group()
   root.name='Folding clasp'
+  // The parts below are placed around a strap end at z -48.
+  const offset=claspZ(d)+48
+  const split=new TessellateModifier(4,4)
   const width=d.lugWidth-3.35+(4-strapTaper(c))
   const brushed=m.metal(c.outerMetal,'brushed'),bright=m.metal(c.outerMetal,'polished')
   const detail=m.metal(c.centerMetal,'polished')
@@ -118,10 +138,10 @@ function clasp(c:Config,d:Dims,m:Materials) {
   const plates=new Map<Material,BufferGeometry[]>()
   const part=(w:number,h:number,t:number,x:number,y:number,z:number,r:number,material:Material,angle=0)=>{
     const pieces=plates.get(material) ?? []
-    const plate=new RoundedBoxGeometry(w,h,t,2,r)
+    const plate=split.modify(new RoundedBoxGeometry(w,h,t,2,r).rotateZ(angle).translate(x,y,z+offset))
+    curve(plate)
     pieces.push(plate)
     plates.set(material,pieces)
-    plate.rotateZ(angle).translate(x,y,z)
   }
   part(width-1.2,23,2.1,0,0,-47.6,.72,shadow)
   part(width,21.6,1.62,0,0,-49.12,.48,brushed)

@@ -9,14 +9,15 @@ interface Pose {
   y:number
   z:number
   height:number
+  width:number // the least width to keep in frame, in millimetres
 }
 const poses:Record<View,Pose>={
-  Perspective:{yaw:.35,pitch:-.145,roll:-.40,y:0,z:-20,height:83},
-  Front:{yaw:0,pitch:0,roll:0,y:0,z:0,height:83},
-  Side:{yaw:1.55,pitch:-.07,roll:0,y:0,z:-22,height:86},
-  Back:{yaw:Math.PI-.16,pitch:-.08,roll:0,y:0,z:-4,height:55},
-  Macro:{yaw:.06,pitch:-.14,roll:0,y:0,z:0,height:33},
-  Bracelet:{yaw:.68,pitch:-.72,roll:-.3,y:-23,z:-7,height:33}
+  Perspective:{yaw:.35,pitch:-.145,roll:-.40,y:0,z:-26,height:83,width:0},
+  Front:{yaw:0,pitch:0,roll:0,y:0,z:0,height:83,width:0},
+  Side:{yaw:1.55,pitch:-.07,roll:0,y:0,z:-31,height:86,width:76},
+  Back:{yaw:Math.PI-.16,pitch:-.08,roll:0,y:0,z:-4,height:55,width:0},
+  Macro:{yaw:.06,pitch:-.14,roll:0,y:0,z:0,height:33,width:0},
+  Bracelet:{yaw:.68,pitch:-.72,roll:-.3,y:-23,z:-7,height:33,width:0}
 }
 const clamp=T.MathUtils.clamp
 export class CameraRig {
@@ -90,7 +91,7 @@ export class CameraRig {
     const safeHeight=Math.max(1,height-this.frameTop-this.frameBottom)
     const aspect=width/safeHeight
     const frame=Math.max(1,Math.min(1.12,.78/aspect))
-    const h=(p.height+explode*28)*frame/this.zoom
+    const h=Math.max((p.height+explode*28)*frame,p.width/aspect)/this.zoom
     const dist=h/(2*Math.tan(Math.PI/18))
     const camera=this.camera
     this.target.set(0,p.y,p.z)
