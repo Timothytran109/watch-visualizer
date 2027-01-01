@@ -9,7 +9,15 @@ import { dimensions } from '../src/watch/shared.ts'
 // Build the real meshes in Node. The app omits file extensions and draws text on a canvas.
 registerHooks({resolve:(name,context,next)=>
   next(name.startsWith('.') && context.parentURL?.includes('/src/') && !/\.\w+$/.test(name) ? name+'.ts' : name,context)})
-const ctx = new Proxy({measureText:()=>({width:80})} as Record<string,unknown>,{get:(o,k:string)=>o[k] ?? (()=>{})})
+const draws:{text:string,font:string,angle:number}[] = []
+const turns = [0]
+const ctx = new Proxy({
+  measureText:()=>({width:80}),
+  save:()=>{turns.push(turns.at(-1)!)},
+  restore:()=>{turns.pop()},
+  rotate:(a:number)=>{turns[turns.length-1] += a},
+  fillText:(text:string)=>{draws.push({text,font:String(ctx.font),angle:turns.at(-1)!})}
+} as Record<string,unknown>,{get:(o,k:string)=>o[k] ?? (()=>{})})
 Object.assign(globalThis,{document:{createElement:()=>({getContext:()=>ctx})}})
 const { createMovement } = await import('../src/watch/movement.ts')
 const { createBalance } = await import('../src/watch/openHeart.ts')
@@ -20,7 +28,7 @@ const materials = {metal:(type:string,finish='polished')=>{
   if(!finishes.has(key)) finishes.set(key,new T.MeshStandardMaterial({name:key}))
   return finishes.get(key)!
 }}
-const build = (size:number) => createMovement({...initial,size} as never,
+const build = (size:number,brand=initial.brand) => createMovement({...initial,size,brand} as never,
   dimensions({size} as Parameters<typeof dimensions>[0]),materials as never)
 
 /** Triangle corners of every mesh below a group, in the frame of that group. */
@@ -193,4 +201,77 @@ test('the movement keeps its size inside every case',()=>{
     for(const [x,y] of b.jewels) assert.ok(Math.hypot(x,y)+layout.jewelRadius<plateRadius)
   }
   for(const size of sizes) assert.ok(dimensions({size} as Parameters<typeof dimensions>[0]).dialR-.11>plateRadius+.17)
+})
+
+const named = (root:T.Object3D,name:string) => root.children.find((o):o is T.Mesh<T.BufferGeometry,T.Material>=>
+  o instanceof T.Mesh && o.material.name===name)!
+const vertices = (mesh:T.Mesh,name='position') => {
+  const data = mesh.geometry.attributes[name]
+  return Array.from({length:data.count},(_,i)=>new T.Vector3().fromBufferAttribute(data,i))
+}
+test('rendered gears keep their tooth phase',()=>{
+  const points = vertices(named(build(40).movement,'Yellow goldsatin'))
+  for(const w of wheels) for(const [x,y] of layout.toothContour(w.r,w.teeth)) {
+    const c = Math.cos(w.phase), s = Math.sin(w.phase)
+    assert.ok(points.some(p=>Math.hypot(p.x-w.x-x*c+y*s,p.y-w.y-x*s-y*c)<1e-4))
+  }
+})
+test('shade hugs each screw and bridge jewel',()=>{
+  const mesh = build(40).movement.children.find((o):o is T.Mesh=>o instanceof T.Mesh && !!o.geometry.attributes.color)!
+  const points = vertices(mesh), colors = mesh.geometry.attributes.color
+  for(const b of bridges) for(const [seats,edge] of [[b.screws,layout.screwSeat],[b.jewels,layout.jewelRadius]] as const)
+    for(const [x,y] of seats) {
+      const near = points.flatMap((p,i)=>{
+        const r = Math.hypot(p.x-x,p.y-y)
+        return p.z>4.3 && r<1.6 ? [{r,alpha:colors.getW(i)}] : []
+      })
+      const radii = near.map(p=>p.r)
+      assert.ok(Math.min(...radii)<edge && Math.max(...radii)>edge+.15 && Math.max(...radii)<=edge+.25)
+      assert.ok(near.some(p=>p.r>edge && p.alpha>.2) && near.every(p=>p.r<Math.max(...radii)-1e-4 || p.alpha===0))
+    }
+})
+test('bevels shade smoothly along curves and break at corners',()=>{
+  const {movement,rotor} = build(40), limit = 20*Math.PI/180
+  for(const [root,corners] of [[movement,22],[rotor,12]] as const) {
+    const mesh = named(root,'Steelbrushed'), points = vertices(mesh), normals = vertices(mesh,'normal')
+    const shared = new Map<string,{face:T.Vector3,normal:T.Vector3}[]>()
+    const top = new Set<string>()
+    points.forEach((p,i)=>{
+      const [a,b,c] = points.slice(i-i%3,i-i%3+3), face = b.clone().sub(a).cross(c.clone().sub(a)).normalize()
+      if(Math.abs(face.z)>.999) assert.equal(Math.abs(normals[i].z),1)
+      const key = p.toArray().map(v=>v.toFixed(4)).join()
+      if(face.z>.999) top.add(key)
+      if(face.z<.6 || face.z>.8) return
+      shared.set(key,[...shared.get(key) ?? [],{face,normal:normals[i]}])
+    })
+    let sharp = 0
+    for(const [key,around] of shared) {
+      let corner = false
+      for(const a of around) for(const b of around) {
+        const turn = a.face.angleTo(b.face)
+        if(turn>limit) corner = true
+        assert.ok(turn>limit ? a.normal.angleTo(b.normal)>limit*.9 : a.normal.angleTo(b.normal)<.001)
+      }
+      if(corner && top.has(key)) sharp++
+    }
+    assert.equal(sharp,corners)
+  }
+})
+test('rotor name is fitted and centered by visible characters',()=>{
+  const letters = (brand:string) => {
+    draws.length = 0
+    build(40,brand)
+    return draws.filter(d=>d.font.includes('Georgia'))
+  }
+  const r = layout.rotor.radius-1.72
+  for(const [brand,count] of [['Vellune',7],['MMMMMMMMMMMMMMMMMM',18],['A\u{1F468}\u200D\u{1F469}\u200D\u{1F467}e\u0301',3]] as const) {
+    const found = letters(brand), spacing = Math.min(.151,2.3/count)
+    assert.equal(found.length,count)
+    assert.equal(found.map(d=>d.text).join(''),brand.toUpperCase())
+    const size = layout.letterSize(Array(count).fill(.8),spacing,r,1.45)
+    assert.ok(found.every(d=>d.font===`bold ${size}px Georgia`))
+    // The letters face inward at the bottom, so each is turned half a circle more.
+    assert.ok(Math.abs((found[0].angle+found[count-1].angle)/2-2*Math.PI)<1e-9)
+    found.slice(1).forEach((d,i)=>assert.ok(Math.abs(found[i].angle-d.angle-spacing)<1e-9))
+  }
 })
