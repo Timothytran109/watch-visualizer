@@ -1,6 +1,6 @@
 # NH38 audit fixes
 
-**Status** Proposed. Waiting for user approval. No task below is assigned. On approval, archive the current task table as `.workflow/phase-1b.md`, move this table to `.workflow/TASKS.md` and add the claims.
+**Status** Approved by the user on 2026-12-31. The live table is [.workflow/TASKS.md](../../.workflow/TASKS.md).
 
 ## Goal
 

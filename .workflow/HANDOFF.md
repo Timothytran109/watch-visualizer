@@ -4,7 +4,7 @@ Read [the project handoff](../HANDOFF.md) and [Phase 1B](../docs/specs/phase-1b.
 
 ## Resume as Claude lead
 
-1. T-9 through T-16 in [TASKS.md](TASKS.md) are complete. Existing `feat/T-*` worktrees may still be present locally. Their changes were integrated by cherry-pick, so hashes can differ. Preserve those worktrees and use fresh IDs starting at T-17 after checking for newer assignments.
+1. T-9 through T-16 in [phase-1b.md](phase-1b.md) are complete. T-17 through T-21 in [TASKS.md](TASKS.md) are the current batch. Existing `feat/T-*` worktrees may still be present locally. Their changes were integrated by cherry-pick, so hashes can differ. Preserve those worktrees and use fresh IDs starting at T-22 after checking for newer assignments.
 2. For a new batch, branch from the latest integrated tip. Archive the previous task table as `.workflow/phase-1b.md` when replacing it. Write the next numbered spec, update [claims](claims.md) and the task table together, and commit them before creating builder worktrees. Keep shared schema and renderer keys with one owner.
 3. Run the planner and check each new brief using the commands below with the new task ID. Use a separate `feat/T-<number>` branch for each writer. Create worktrees outside the running Vite root. Adding another tsconfig inside the watched tree previously caused a full reload during browser tests.
 4. From each builder worktree run `git hook run pre-commit -- --check-range <planning-commit>` after committing. Review the diff, integrate approved changes on the feature branch and run the [verification steps](../HANDOFF.md#verify-before-integration) sequentially. Record evidence and unresolved issues in PROGRESS.md.

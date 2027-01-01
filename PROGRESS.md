@@ -144,4 +144,4 @@ The two proof stills show a different rotor position from the baseline still.
 
 21 unit tests and the production build passed (950.5 kB main bundle, existing size warning). The Edge browser, artwork, Phase 1, component and foundation suites passed one at a time. Frame pacing on the rotating default watch was 60.0 callbacks per second with a 16.8 ms p95 over 100 intervals, 1227 × 980 buffer, M2 Metal. This is unchanged from Phase 1B and does not measure GPU completion. Physical phones were not tested.
 
-The [proposed fixes](docs/specs/nh38-audit-fixes.md) wait for user approval.
+The user approved the [fixes](docs/specs/nh38-audit-fixes.md) on 2026-12-31.

@@ -16,9 +16,9 @@ Never push directly to `main`. Get user approval before merging, deploying, payi
 
 ## Next task | NH38 audit fixes
 
-The audit is scored in [progress](PROGRESS.md#nh38-visual-audit--scored). The [fix spec](docs/specs/nh38-audit-fixes.md) proposes T-17 to T-21. It needs user approval before any task starts. The top issue is the balance, which has different positions on the dial side and the back.
+The audit is scored in [progress](PROGRESS.md#nh38-visual-audit--scored). The [fix spec](docs/specs/nh38-audit-fixes.md) defines T-17 to T-21. The user approved the batch on 2026-12-31. The top issue is the balance, which has different positions on the dial side and the back.
 
-After approval, set up the task table and claims as the spec describes. Verify each fix at the same poses, check saved builds and compare frame pacing. Preserve live time on launch. A true integrated bracelet, a single pass NATO strap and moving skeleton gears remain future work.
+The task table and claims are set up. Verify each fix at the same poses, check saved builds and compare frame pacing. Preserve live time on launch. A true integrated bracelet, a single pass NATO strap and moving skeleton gears remain future work.
 
 ## Original vision
 
