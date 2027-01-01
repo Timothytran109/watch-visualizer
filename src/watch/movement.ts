@@ -80,10 +80,15 @@ function decorated(base:T.MeshStandardMaterial, kind:keyof typeof decorations) {
       float plateLine = sin(plateCoord * 42.0) * (1.0 - smoothstep(.7, 3.14, plateFootprint * 42.0));
       roughnessFactor = mix(.12, roughnessFactor, plateFacing);`).replace(
       '#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-      // The grain direction jumps between bevel segments and would break up their reflection.
+      // The UV grain frame is skewed and jumps between bevel segments. Equal roughness on
+      // a square frame gives bevels an isotropic highlight for direct and reflected light.
       #ifdef USE_ANISOTROPY
-      material.anisotropy *= plateFacing;
-      material.alphaT = mix(pow2(material.roughness), 1.0, pow2(material.anisotropy));
+      if (plateFacing < .5) {
+        material.anisotropy = 0.0;
+        material.alphaT = pow2(material.roughness);
+        material.anisotropyT = normalize(cross(normal, abs(normal.y) < .9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+        material.anisotropyB = cross(normal, material.anisotropyT);
+      }
       #endif`).replace(
       '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = normalize(normal + (plateX * plateDir.x + plateY * plateDir.y) * (${slope}) * plateFacing);`).replace(
@@ -157,7 +162,7 @@ function wheel(root:T.Group,mat:T.Material,r:number,z:number,n:number) {
   return mesh
 }
 
-function arcedText(ctx:CanvasRenderingContext2D,text:string,r:number,angle:number,spacing:number,reverse=false) {
+function arcedText(ctx:CanvasRenderingContext2D,text:string|string[],r:number,angle:number,spacing:number,reverse=false) {
   ctx.save()
   ctx.rotate(angle-(text.length-1)*spacing*.5)
   for (const ch of text) {
@@ -312,7 +317,6 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   const w = layout.rotor.radius
   const shape = new T.Shape()
   shape.absarc(0,0,w,Math.PI+.19,tau-.19,false)
-  shape.lineTo(2.1,.93)
   shape.absarc(0,0,2.3,.42,Math.PI-.42,false)
   shape.closePath()
   for (let j=0;j<2;j++) {
@@ -345,14 +349,16 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   strip.closePath()
   bridge(rotor,gold,strip,5.89,.11,.02)
   if(c.branding && c.brand.trim()) {
-    const text = c.brand.toUpperCase(), textR = w-1.72, spacing = Math.min(.151,2.3/text.length)
+    // Measure, space and draw the same visible characters.
+    const text = Array.from(new Intl.Segmenter().segment(c.brand.toUpperCase()),s=>s.segment)
+    const textR = w-1.72, spacing = Math.min(.151,2.3/text.length)
     printRing(rotor,w-.62,w-2.9,5.907,ctx=>{
       ctx.fillStyle = '#17130c'
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
       // Shrink wide or crowded letters so that they stay apart.
       ctx.font = 'bold 100px Georgia'
-      const widths = [...text].map(ch=>ctx.measureText(ch).width/100)
+      const widths = text.map(ch=>ctx.measureText(ch).width/100)
       ctx.font = `bold ${layout.letterSize(widths,spacing,textR,1.45)}px Georgia`
       arcedText(ctx,text,textR,Math.PI,-spacing,true)
     })
