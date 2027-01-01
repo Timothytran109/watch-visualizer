@@ -3,7 +3,7 @@
 // Set DETAIL=1 to add Macro and Back close-ups. Set SOFTWARE=1 on machines without a GPU.
 // Set SCENES=1 to add lighting and mobile stills after the other captures. They always use the open dial,
 // so the script switches it open even when only closed was requested.
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { expect } from 'playwright/test'
 
@@ -38,8 +38,11 @@ await page.addInitScript(()=>{
   const real=window.requestAnimationFrame.bind(window)
   window.requestAnimationFrame=f=>{queue.set(++id,f);return id}
   window.cancelAnimationFrame=i=>queue.delete(i)
-  window.__advance=(n,skip)=>new Promise(res=>{
-    const step=()=>{ if(!n--)return res(); now+=1000/12; window.__skip=skip&&n>0; const q=[...queue.values()]; queue.clear(); q.forEach(f=>f(now)); real(step)}
+  window.__advance=(n,skip)=>new Promise((res,rej)=>{
+    const step=()=>{
+      try{ if(!n--)return res(); now+=1000/12; window.__skip=skip&&n>0; const q=[...queue.values()]; queue.clear(); q.forEach(f=>f(now)); real(step)}
+      catch(e){rej(e)}
+    }
     real(step)
   })
 })
@@ -50,11 +53,15 @@ const advance=n=>page.evaluate(([n,skip])=>window.__advance(n,skip),[n,skip])
 const section=async n=>{const h=page.locator('.sectionHead').filter({hasText:n});if(await h.getAttribute('aria-expanded')!=='true')await h.click()}
 const view=async n=>{await click('Camera views');await page.locator('.camera button').filter({hasText:n}).click()}
 const canvas=page.locator('canvas')
-const shot=async n=>{
-  await advance(24)
+// Each sample resets the count, so an old frame cannot hide a renderer that stopped drawing.
+const sample=async(n,frames=24)=>{
+  await page.evaluate(()=>{window.__drawn=0})
+  await advance(frames)
   if(!await page.evaluate(()=>window.__drawn))throw new Error(`${n} has no watch in the final frame`)
-  await page.screenshot({path:`${out}/${n}.png`})
+  return page.screenshot()
 }
+const save=(n,png)=>writeFileSync(`${out}/${n}.png`,png)
+const shot=async n=>save(n,await sample(n))
 const t0=Date.now()
 try{
   await page.goto(process.env.URL||'http://127.0.0.1:5173/')
@@ -80,7 +87,7 @@ try{
       await click('Show customization')
     }
   }
-  if(process.env.SCENES){
+  if(process.env.SCENES==='1'){
     const sw=page.getByRole('switch',{name:'Open heart'})
     if(await sw.getAttribute('aria-checked')!=='true')await sw.click()
     skip=true
@@ -94,10 +101,9 @@ try{
     // Light and camera easing still change edge pixels for about 48 frames, so settle for 72.
     // The balance repeats every 4 frames, so a settled scene gives the same image 24 frames later.
     const scene=async n=>{
-      await advance(72)
-      const before=await page.screenshot()
-      await shot(n)
-      if(!before.equals(readFileSync(`${out}/${n}.png`)))throw new Error(`${n} has not settled`)
+      const before=await sample(n,72),after=await sample(n)
+      if(!before.equals(after))throw new Error(`${n} has not settled`)
+      save(n,after)
     }
     await light('Studio');await view('Perspective');await scene(`${size}-open-Studio-Perspective`)
     for(const env of ['Daylight','Dark studio','Darkness']){
@@ -107,12 +113,16 @@ try{
     await light('Studio');await view('Front')
     const width=await canvas.evaluate(c=>c.width)
     await page.setViewportSize({width:390,height:844})
-    // A resize blanks the canvas without a clear call. Reset the draw count so the guard needs a new frame.
+    // A resize blanks the canvas without a clear call. Wait for it, so the next sample counts only new draws.
     await expect.poll(()=>canvas.evaluate(c=>c.width)).not.toBe(width)
-    await page.evaluate(()=>{window.__drawn=0})
     await scene(`${size}-open-mobile-Front`)
   }
-}catch(e){process.exitCode=1;console.error(e.message);await page.screenshot({path:out+'/fail.png'})}
-console.log(size,states.join(),'ms',Date.now()-t0,'errors',errors)
-if(errors.length)process.exitCode=1
-await browser.close()
+}catch(e){
+  process.exitCode=1;console.error(e.message)
+  // Best effort: a failed screenshot must not hide the error above.
+  await page.screenshot({path:out+'/fail.png',timeout:5000}).catch(()=>{})
+}finally{
+  console.log(size,states.join(),'ms',Date.now()-t0,'errors',errors)
+  if(errors.length)process.exitCode=1
+  await browser.close()
+}
