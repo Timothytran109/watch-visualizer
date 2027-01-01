@@ -18,12 +18,32 @@ export const rearBalanceAngle = (seconds:number) => -balanceAngle(seconds)
 // Everything below is in rear coordinates.
 const axis = mirrored(balance)
 
-/** Going train, ordered from the balance. Radius is at the tooth root. */
+/** Going train, ordered from the balance. Radius is at the tooth root.
+ *  The phase turns each wheel so its teeth sit in the gaps of the center wheel. */
 export const wheels = [
-  {x:3.9,y:4.75,r:2.52,teeth:42},
-  {x:-1.1,y:4.4,r:2.28,teeth:39},
-  {x:-5.4,y:6.2,r:2.15,teeth:37}
+  {x:3.9,y:4.75,r:2.52,teeth:42,phase:.1125},
+  {x:-1.1,y:4.4,r:2.28,teeth:39,phase:0},
+  {x:-5.4,y:6.2,r:2.15,teeth:37,phase:.0925}
 ]
+export function toothContour(r:number,teeth:number) {
+  const profile = [[0,0],[.17,toothHeight],[.48,toothHeight],[.66,0]]
+  return Array.from({length:teeth},(_,j)=>profile.map(([s,t]):Seat=>{
+    const a = Math.PI*2*(s+j)/teeth
+    return [(r+t)*Math.cos(a),(r+t)*Math.sin(a)]
+  })).flat()
+}
+
+export const rotor = { radius:plateRadius-.72, bevel:.115, clearance:.15 }
+/** Inner caseback radius beside the rotor. Small cases need more than their window gives. */
+export const rotorBore = (fromWindow:number) =>
+  Math.max(fromWindow,rotor.radius+rotor.bevel+rotor.clearance)
+
+/** Largest letter that keeps neighbors apart. Widths are per unit of letter size.
+ *  Letters crowd at their inner ends, half a letter closer to the axis. */
+export function letterSize(widths:number[],spacing:number,radius:number,largest:number) {
+  const room = .96*spacing*(radius-largest/2)
+  return Math.min(largest,...widths.slice(1).map((w,i)=>2*room/(w+widths[i])))
+}
 
 export const screwRadius = .55
 export const screwSeat = screwRadius+.18

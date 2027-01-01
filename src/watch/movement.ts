@@ -132,14 +132,7 @@ function bridge(root:T.Group,mat:T.Material,shape:T.Shape,z:number,depth:number,
 function wheel(root:T.Group,mat:T.Material,r:number,z:number,n:number) {
   // Brass wheel with teeth and five open spokes.
   const shape = new T.Shape()
-  for(let j=0; j<n; j++) {
-    for(const [s,t] of [[0,0],[.17,layout.toothHeight],[.48,layout.toothHeight],[.66,0]]) {
-      const a = tau*(s+j)/n
-      const x = (r+t)*Math.cos(a), y=(r+t)*Math.sin(a)
-      if(j+s===0) shape.moveTo(x,y)
-      else shape.lineTo(x,y)
-    }
-  }
+  layout.toothContour(r,n).forEach(([x,y],i)=>i ? shape.lineTo(x,y) : shape.moveTo(x,y))
   shape.closePath()
   for(let j=0;j<5;j++) {
     const start = (j+.04)*tau/5, end = (j+.96)*tau/5
@@ -177,11 +170,14 @@ function caseback(c:Config,d:Dims,m:Materials) {
   const edge = m.metal(metal)
   const dark = m.metal(metal,'dark')
   const r = d.r-1.65, a = d.dialR-1.31
+  // The rotor keeps its size, so a small case is undercut below the display window.
+  const bore = layout.rotorBore(a+.06)
+  const undercut:[number,number][] = bore>a+.06 ? [[a,6.45],[bore,6.17]] : []
   ring(back,dark,r-.43,.105,5.083)
   turn(back,edge,[
-    [a+.06,5.12],[r-.18,5.12],[r+.02,5.32],[r+.02,5.69],
+    [bore,5.12],[r-.18,5.12],[r+.02,5.32],[r+.02,5.69],
     [r-.57,6.27],[r-.57,6.9],[r-1,7.36],[r-1.32,7.64],
-    [a+.42,7.64],[a+.16,7.56],[a,7.41],[a,6.71],[a+.06,5.12]
+    [a+.42,7.64],[a+.16,7.56],[a,7.41],[a,6.71],...undercut,[bore,5.12]
   ])
   knurl(back,edge,108,[
     [r-.39,6,0,0],[r-.41,6.18,.18,0],[r-.41,6.9,.18,-.04],[r-.73,7.12,0,0]
@@ -235,7 +231,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   const {upperBridge,lowerBridge,balanceCock} = layout
   bridge(movement,striped,outline(upperBridge.outline),3.69,.64)
   bridge(movement,striped,outline(lowerBridge.outline),3.69,.55)
-  bridge(movement,striped,outline(layout.cockFoot),3.69,.5)
+  bridge(movement,striped,outline(layout.cockFoot),3.58,.61) // Rooted in the deck.
   bridge(movement,striped,outline(balanceCock.outline),4.27,.09)
 
   const seats:T.BufferGeometry[] = []
@@ -269,8 +265,10 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     disk(movement,ruby,.45,z+.09,.10,24).position.set(x,y,z+.09)
     disk(movement,bright,.16,z+.15,.07,16).position.set(x,y,z+.15)
   }
-  for(const {x,y,r:radius,teeth} of layout.wheels) {
-    wheel(movement,brass,radius,3.69,teeth).position.set(x,y,3.69)
+  for(const {x,y,r:radius,teeth,phase} of layout.wheels) {
+    const gear = wheel(movement,brass,radius,3.69,teeth)
+    gear.position.set(x,y,3.69)
+    gear.rotation.z = phase
     seat(x,y,3.605,radius*.8,radius+.6)
     rim(x,y,3.92,radius*.90,gold)
     bearing(x,y,4.01)
@@ -303,7 +301,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   movement.add(new T.Mesh(mergeGeometries(seats),shading()))
 
   // Oscillating half-weight with a pierced, bevelled hub.
-  const w = r-.72
+  const w = layout.rotor.radius
   const shape = new T.Shape()
   shape.absarc(0,0,w,Math.PI+.19,tau-.19,false)
   shape.lineTo(2.1,.93)
@@ -317,7 +315,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     hole.closePath()
     shape.holes.push(hole)
   }
-  bridge(rotor,decorated(brushed,'rotor'),shape,5.01,.77,.115)
+  bridge(rotor,decorated(brushed,'rotor'),shape,5.01,.77,layout.rotor.bevel)
   // Soft shade below the weight. It lies on the movement and fades as the rotor lifts away.
   const shadow = new T.Mesh(shadeSheet(72,8,(u,v)=>{
     const edge = .5-.61*v, s = 2.3+(w-1.95)*v
@@ -339,14 +337,16 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   strip.closePath()
   bridge(rotor,gold,strip,5.89,.11,.02)
   if(c.branding && c.brand.trim()) {
-    // Long names use tighter spacing, so shrink the letters to match.
-    const textR = w-1.72, spacing = Math.min(.151,2.3/c.brand.length)
+    const text = c.brand.toUpperCase(), textR = w-1.72, spacing = Math.min(.151,2.3/text.length)
     printRing(rotor,w-.62,w-2.9,5.907,ctx=>{
       ctx.fillStyle = '#17130c'
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
-      ctx.font = `bold ${Math.min(1.45,1.1*textR*spacing)}px Georgia`
-      arcedText(ctx,c.brand.toUpperCase(),textR,Math.PI,-spacing,true)
+      // Shrink wide or crowded letters so that they stay apart.
+      ctx.font = 'bold 100px Georgia'
+      const widths = [...text].map(ch=>ctx.measureText(ch).width/100)
+      ctx.font = `bold ${layout.letterSize(widths,spacing,textR,1.45)}px Georgia`
+      arcedText(ctx,text,textR,Math.PI,-spacing,true)
     })
   }
   turn(rotor,bright,[[0,4.41],[1.61,4.41],[1.61,6.01],[1.44,6.16],[0,6.16]],56)

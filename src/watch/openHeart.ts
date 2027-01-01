@@ -13,13 +13,14 @@ function disk(r:number,h:number) {
   return new T.CylinderGeometry(r,r,h,64).rotateX(Math.PI/2)
 }
 
+const hoopBevel = .02
 function hoop(r:number,w:number,h:number) {
   const shape = new T.Shape()
   shape.absarc(0,0,r,0,tau,false)
   const cut = new T.Path()
   cut.absarc(0,0,r-w,0,tau,true)
   shape.holes.push(cut)
-  return new T.ExtrudeGeometry(shape,{curveSegments:48,bevelSegments:1,bevelThickness:.02,bevelSize:.02,depth:h})
+  return new T.ExtrudeGeometry(shape,{curveSegments:48,bevelSegments:1,bevelThickness:hoopBevel,bevelSize:hoopBevel,depth:h})
 }
 
 // Static occlusion annulus. Vertex alpha darkens the surfaces behind it.
@@ -76,7 +77,8 @@ export function createBalance(c:Config,m:Materials,face:T.Shape,details:Parts,ro
     points.push(new T.Vector3(Math.cos(a)*rad,Math.sin(a)*rad,-.627))
   }
   fixed.add(new T.TubeGeometry(new T.CatmullRomCurve3(points),270,.034,5,false),steel)
-  wheel.add(hoop(balance.rim,.27,.125),gold,0,0,-.54)
+  // The bevel grows outward, so start inside the shared rim radius.
+  wheel.add(hoop(balance.rim-hoopBevel,.27-hoopBevel,.125),gold,0,0,-.54)
   wheel.add(new T.TorusGeometry(3.01,.048,8,96),m.metal('Yellow gold'),0,0,-.404)
   // Polished inner edge separates the satin rim from the dark plate.
   wheel.add(new T.TorusGeometry(2.85,.024,8,96),m.metal('Yellow gold'),0,0,-.408)
