@@ -1,6 +1,6 @@
 # NH38 audit fixes
 
-**Status** Approved by the user on 2026-12-31. The live table is [.workflow/TASKS.md](../../.workflow/TASKS.md).
+**Status** Complete. Approved by the user on 2026-12-31. Results are in [progress](../../PROGRESS.md#nh38-visual-audit--scored). The live table is [.workflow/TASKS.md](../../.workflow/TASKS.md).
 
 ## Goal
 

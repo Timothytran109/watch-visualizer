@@ -6,19 +6,19 @@ Read the [master specification](docs/specs/vellune-master.md) for current decisi
 
 ## Claude lead checkpoint
 
-Pull requests 1 to 4 are merged. `main` at `c8ece70` holds the foundation, Phase 1, Phase 1B and the first audit captures. Resume from **`feature/vellune-nh38-audit`**, which branches from that commit. Check `git status -sb` and `git worktree list` before building. Existing `feat/T-4` to `feat/T-16` worktrees are finished and preserved.
+Pull requests 1 to 4 are merged. `main` at `c8ece70` holds the foundation, Phase 1, Phase 1B and the first audit captures. Resume from **`feature/vellune-nh38-audit`**, which branches from that commit. Check `git status -sb` and `git worktree list` before building. Existing `feat/T-4` to `feat/T-22` worktrees are finished and preserved.
 
 Never push directly to `main`. Get user approval before merging, deploying, paying for services or performing destructive operations.
 
-**Last verified run.** On 2026-12-31 all 21 unit tests, the production build and the Edge suites passed. The M2 delivered about 60 animation callbacks per second on the rotating default watch. The main bundle triggers a size warning at 950.5 kB. Phone evidence uses a narrow desktop viewport. See [progress](PROGRESS.md) for details.
+**Last verified run.** On 2026-12-31 all 41 unit tests, the production build and the Edge suites passed. The M2 delivered about 60 animation callbacks per second on the rotating default watch. The main bundle triggers a size warning at 959.5 kB. Phone evidence uses a narrow desktop viewport. See [progress](PROGRESS.md) for details.
 
-**Model and usage.** Claude leads. Prefer Opus 5.6 Medium for routine work and High for complex graphics. Use Sol High for reviewers and keep other Codex use low. Check returned model metadata. Use `npm run usage` for local worker results and `npm run usage:claude` for saved sessions in this checkout. The reports can overlap and cannot show remaining subscription allowance. See [usage instructions](README.md#local-usage-reports).
+**Model and usage.** Claude leads. Prefer Opus 5.6 Medium for routine work and High for complex graphics. Use Sonnet High for reviewers. The user stopped Codex use on 2026-12-31 to save credits. Check returned model metadata. Use `npm run usage` for local worker results and `npm run usage:claude` for saved sessions in this checkout. The reports can overlap and cannot show remaining subscription allowance. See [usage instructions](README.md#local-usage-reports).
 
-## Next task | NH38 audit fixes
+## Next task | User review
 
-The audit is scored in [progress](PROGRESS.md#nh38-visual-audit--scored). The [fix spec](docs/specs/nh38-audit-fixes.md) defines T-17 to T-21. The user approved the batch on 2026-12-31. The top issue is the balance, which has different positions on the dial side and the back.
+T-17 to T-22 are complete and integrated on `feature/vellune-nh38-audit`. They fix the [NH38 audit](PROGRESS.md#nh38-visual-audit--scored) defects, round the strap loop and curve the case. The [spec](docs/specs/nh38-audit-fixes.md) lists the criteria. Ask the user before you push, open a pull request or merge.
 
-The task table and claims are set up. Verify each fix at the same poses, check saved builds and compare frame pacing. Preserve live time on launch. A true integrated bracelet, a single pass NATO strap and moving skeleton gears remain future work.
+Every audit gate now scores 2. A score of 3 needs owned or authorized reference photos. Remaining items are in [open issues](PROGRESS.md#open-issues). Preserve live time on launch. A true integrated bracelet, a single pass NATO strap and moving skeleton gears remain future work.
 
 ## Original vision
 
@@ -29,7 +29,7 @@ Read the [original project brief](docs/PROJECT_BRIEF.md) for the full vision, vi
 1. Read [README](README.md) for controls and architecture, [reference boundaries](docs/REFERENCES.md) for sourced dimensions and [progress](PROGRESS.md) for prior checks.
 2. Run `git status -sb`. Use Node 26 and npm 12. In a fresh checkout run `npm ci`, then `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Open [the studio](http://127.0.0.1:5173/).
 3. Select Emerald Open Heart and open Build summary. Expand NH38A dimensions & dial clearance. Enter 29.15 mm, close the dialog and reopen it. The active build should retain the diameter. Save the build and load it after a refresh to check persistence.
-4. Review the [implemented diameter contract](docs/specs/nh38-dial-diameter.md) before changing build data. The [audit fixes](docs/specs/nh38-audit-fixes.md) come next. Collect NH38 supplier evidence in parallel.
+4. Review the [implemented diameter contract](docs/specs/nh38-dial-diameter.md) before changing build data. Collect NH38 supplier evidence in parallel.
 
 ## Coordinate work
 

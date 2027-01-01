@@ -95,10 +95,10 @@ All 21 unit tests passed. The production build succeeded with a 950.5 kB minifie
 
 ## NH38 visual audit | Scored
 
-2026-12-31. Emerald Open Heart, Studio light, 10:10, fixed animation phase, 1440 × 940, 36, 40 and 41 mm, open and closed. [The captures](docs/screenshots/nh38-audit/) now come from headless Edge on Apple M2 Metal with Node 26.14.0 and replace the earlier software-rendered set. No console errors. All 42 stills were inspected, plus eight one-off stills of the 40 mm open dial in Perspective, Daylight, Dark studio, Darkness and a 390 px viewport.
+2026-12-31. Emerald Open Heart, Studio light, 10:10, fixed animation phase, 1440 × 940, 36, 40 and 41 mm, open and closed. [The captures](docs/screenshots/nh38-audit/) come from headless Edge on Apple M2 Metal with Node 26.14.0. They show the build after T-17 to T-22. The stills from before the fixes are in commit `2feeaf8`. [One sheet](docs/screenshots/nh38-audit/compare-before-after.webp) compares both. No console errors.
 
 ```sh
-DETAIL=1 node tests/nh38-audit.mjs 40 test-results/nh38-audit open closed
+DETAIL=1 SCENES=1 node tests/nh38-audit.mjs 40 test-results/nh38-audit open closed
 ```
 
 **Capture defect fixed.** 12 of the 42 earlier stills had no watch: closed Front, Macro, Bracelet and Macro close-up at all three sizes. The renderer stops drawing a settled closed dial, and the script skipped every draw before the last frame. The script now draws every frame for a closed dial and fails when the final frame is empty. Forcing the old behavior makes it fail as intended. The app was not affected.
@@ -107,19 +107,21 @@ DETAIL=1 node tests/nh38-audit.mjs 40 test-results/nh38-audit open closed
 
 Scale from 0 (broken) to 3 (reference match). These are provisional visual judgments. No authorized reference photo is available, so no gate can score 3. The scores were the same at 36, 40 and 41 mm.
 
-| Gate | Open | Closed | Reason |
-| --- | --- | --- | --- |
-| Proportions | 1 | 2 | Silhouette, hands and dial are balanced. Open dial: the balance is in two places. Both: the movement plate grows with the case |
-| Fit seams | 2 | 2 | End links, lugs and bezel meet without visible gaps. On the back, the balance rim passes under the bridge edge |
-| Machining | 1 | 1 | Fluting, brushing and perlage read well. Bridge and rotor bevels break into dashes |
-| Metal response | 2 | 2 | Front and Bracelet show clear highlights. Side view links and case flank are almost black |
-| Lens readability | 2 | 2 | Dial stays readable in every view. Flat sapphire is nearly invisible at the front |
-| Dial details | 2 | 2 | Markers, track and sunburst are crisp. The bronze seconds hand has low contrast on green |
-| Typography | 2 | 2 | Dial and caseback text is legible with even spacing |
-| Lume | 2 | 2 | Hands and markers are clear in Darkness. No measured emission |
-| Shadows | 1 | 1 | Hand and marker shadows are good. Screws and jewels have wide halos. The bezel casts a hard sawtooth shadow |
+| Gate | Open, before | Open, now | Closed, before | Closed, now | Reason for the current score |
+| --- | --- | --- | --- | --- | --- |
+| Proportions | 1 | 2 | 2 | 2 | One balance axis. The movement is 27.40 mm at every size. The case arches to the wrist and the strap loop is nearly round |
+| Fit seams | 2 | 2 | 2 | 2 | End links, lugs, strap and clasp follow one curve without visible gaps |
+| Machining | 1 | 2 | 1 | 2 | Bridge and rotor bevels give a continuous highlight and keep crisp corners |
+| Metal response | 2 | 2 | 2 | 2 | Case flank, links and clasp show graded reflections from the side. The crown end face stays dark bronze |
+| Lens readability | 2 | 2 | 2 | 2 | Unchanged |
+| Dial details | 2 | 2 | 2 | 2 | Unchanged. The bronze seconds hand still has low contrast on green |
+| Typography | 2 | 2 | 2 | 2 | Rotor letters are smaller for long or wide names, so that they stay apart |
+| Lume | 2 | 2 | 2 | 2 | Unchanged. No measured emission |
+| Shadows | 1 | 2 | 1 | 2 | The bezel shadow is soft. Shade around screws and jewels reads as contact |
 
 ### Ranked defects
+
+Ranks 1 to 6 are fixed by T-17 to T-19. Rank 7 is open and is a preset color choice. The table records the state before the fixes.
 
 | Rank | Defect | Where | Evidence and cause |
 | --- | --- | --- | --- |
@@ -127,7 +129,7 @@ Scale from 0 (broken) to 3 (reference match). These are provisional visual judgm
 | 2 | The movement grows with the case. The plate is 28.08 mm at 36 mm and 33.08 mm at 41 mm. TMI gives 27.40 mm | Back, all sizes | Confirmed in code. `r = d.dialR-.11` in src/watch/movement.ts |
 | 3 | Curved bridge and rotor bevels break into light and dark dashes | Back, all sizes | Confirmed on the GPU. Smoothing the normals in a browser-only test [removed most dashes](docs/screenshots/nh38-audit/proof-bevel-normals.webp). Short dashes remain at the tightest curves |
 | 4 | The fluted bezel casts a hard sawtooth shadow on end links and lugs | Bracelet, Perspective (the default view) | Confirmed. It disappears with shadows off. A map four times wider and taller keeps the same shape, so resolution is not the cause |
-| 5 | Case flank, links and crown face are almost black from the side | Side, all sizes | Visible. The dark side card in `studioMap` (src/scene/light.ts) is the likely cause. Not tested |
+| 5 | Case flank, links and crown face are almost black from the side | Side, all sizes | Confirmed by T-19. The dark side card in `studioMap` (src/scene/light.ts) darkened the flank. The baked shade in `linkProfile` (src/watch/links.ts) darkened the links |
 | 6 | Screw and jewel shading reads as a wide halo | Back, all sizes | Confirmed on the GPU. A narrower ring in a browser-only test [reads as contact](docs/screenshots/nh38-audit/proof-tight-seats.webp) |
 | 7 | Bronze seconds hand is hard to see on green | Front | Visual judgment. Preset color, not a rendering fault |
 
@@ -140,8 +142,23 @@ The two proof stills show a different rotor position from the baseline still.
 - Measured balance wheel diameter, rear balance and bridge positions, rotor diameter and holder ring dimensions. The TMI drawing used here gives the opening center, the movement diameter and the height only.
 - Supplier case, dial, crystal and end-link drawings. Fit stays unknown.
 
+### Round loop and curved case
+
+The user asked for both on 2026-12-31 (T-22). The loop is about 0.9 times as deep as it is tall at every size. It was about 0.72. Case side photos and case drawings from an image search show lugs that arch down, with tips near the caseback plane. One 43 mm drawing places them about 1.4 mm below it. No published curvature values were found. Lug tips are now within 0.5 mm of the caseback plane. They were about 2.4 mm above it. The arch is a visual choice, not a supplier dimension.
+
 ### Verification
 
-21 unit tests and the production build passed (950.5 kB main bundle, existing size warning). The Edge browser, artwork, Phase 1, component and foundation suites passed one at a time. Frame pacing on the rotating default watch was 60.0 callbacks per second with a 16.8 ms p95 over 100 intervals, 1227 × 980 buffer, M2 Metal. This is unchanged from Phase 1B and does not measure GPU completion. Physical phones were not tested.
+41 unit tests and the production build passed (959.5 kB main bundle, existing size warning). On the final code the Edge browser, artwork, Phase 1, component, foundation and performance suites passed one at a time. They include saved builds, JSON round trips and mobile. Frame pacing was 60.0 callbacks per second with a 16.7 ms p95, 1227 × 980 buffer, M2 Metal. It does not measure GPU completion. With vsync off, T-19 measured a median frame of 5.2 to 5.3 ms against 5.0 to 5.1 ms before the soft shadow.
+
+All views were captured at 36, 40 and 41 mm, open and closed. The NH34, NH35, NH36 and Manual backs, the exploded view, seven straps and six case shapes were also inspected. Sol High and then Sonnet High reviewed each change. All confirmed findings were fixed. The last small fixes were checked by tests and captures, not by another review.
+
+### Open issues
+
+- A small bevel segment folds over at the hub end of each rotor window. It is not visible at 4x zoom.
+- In Back view the polished case back ring and the lug edge near the crown are slightly brighter than before. They reflect the same card as the case flank.
+- The wide holder ring around the movement at 40 and 41 mm has no supplier reference.
+- The soft shadow replaces a block in the Three.js 0.188 shader. If an upgrade changes that block, the app logs a warning and uses the stock shadow.
+- While Perspective rotates on a phone, the strap can leave the frame at some angles.
+- Safari, Firefox and physical phones were not tested.
 
 The user approved the [fixes](docs/specs/nh38-audit-fixes.md) on 2026-12-31.
