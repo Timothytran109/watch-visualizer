@@ -6,7 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Config } from '../config'
-import type { Dims, Materials, Assembly } from './shared'
+import { lugDrop, type Dims, type Materials, type Assembly } from './shared'
 import { fittedEnd, linkProfile, riceBead, strapTaper } from './links'
 import { flexibleStrap, leatherStrap } from './leather'
 
@@ -16,11 +16,11 @@ const yz=(y:number,z:number)=>new Vector3(0,y,z)
 // than spline parameter to keep hinge pitches even through the tightest turn.
 export function wristPath(d:Dims,leather:boolean) {
   const path=new CurvePath<Vector3>()
-  const start=leather ? yz(d.pinY,d.pinZ) : yz(d.lugY,-2.94)
+  const start=leather ? yz(d.pinY,d.pinZ) : yz(d.lugY,-2.94-lugDrop(d.lugY,d.lugY))
   const side=d.lugY+11.3
   const back=claspZ(d)
   const bend=yz(side,back*.49)
-  path.add(new CubicBezierCurve3(start,yz(start.y+6.5,-4.89),yz(side,back*.27),bend))
+  path.add(new CubicBezierCurve3(start,yz(start.y+6,start.z-3.5),yz(side,back*.27),bend))
   path.add(new CubicBezierCurve3(bend,yz(side,back*.77),yz(27,back+16.5*claspEnd/claspCurve),yz(claspEnd,back)))
   return path
 }
@@ -130,7 +130,7 @@ function clasp(c:Config,d:Dims,m:Materials) {
   root.name='Folding clasp'
   // The parts below are placed around a strap end at z -48.
   const offset=claspZ(d)+48
-  const split=new TessellateModifier(4,4)
+  const split=new TessellateModifier(2.5,6)
   const width=d.lugWidth-3.35+(4-strapTaper(c))
   const brushed=m.metal(c.outerMetal,'brushed'),bright=m.metal(c.outerMetal,'polished')
   const detail=m.metal(c.centerMetal,'polished')

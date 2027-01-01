@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Config, Metal } from '../config'
-import type { Assembly, Dims, Materials } from './shared'
+import { lugDrop, type Assembly, type Dims, type Materials } from './shared'
 import { knurl, ring, turn } from './caseHelpers'
 import { createBezel } from './bezel'
 import { createCrystal } from './crystal'
@@ -83,7 +83,8 @@ function lugs(root:T.Group,d:Dims,m:Materials,metal:Metal,shape:Config['caseShap
       [u+.28,base,0,.64,0],[u+.075,base+.12,0,.63,1],[u,base+.265,0,.51,0],
       [u,top-.32,0,.37,0],[u+.15,top-.16,0,.59,0]
     )
-    return section
+    const arch = lugDrop(y,L)
+    return section.map(([x,z,...rest])=>[x,z-arch,...rest])
   })
   const sections = sweep(false)
   const pocket = position===4 ? sweep(true) : sections

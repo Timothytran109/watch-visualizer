@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import type { Config } from '../config'
-import type { Dims } from './shared'
+import { lugDrop, type Dims } from './shared'
 
 // Total width reduction in mm from the lugs to the clasp.
 export const strapTaper=(c:Config)=>c.taper ?? 4
@@ -125,7 +125,7 @@ export function fittedEnd(d:Dims, x0:number,x1:number,stagger:number,raised:bool
         const y=from+(to-from)*v
         const top=-.15-(y-d.r)*.21-.016*(y-d.r)**2+(raised ? .12 : 0)
         const edgeVertex=i===0||i===xSteps||j===0||j===ySteps
-        const z=side===0 ? top-(edgeVertex ? .14 : 0) : -4.64+(edgeVertex ? .14 : 0)
+        const z=(side===0 ? top-(edgeVertex ? .14 : 0) : -4.64+(edgeVertex ? .14 : 0))-lugDrop(y,d.lugY)
         s.point({x,y,z,u,v,occlusion:(edgeVertex ? .38 : .98)*(side===1 ? .21 : 1)})
         const a=side*layer+j*columns+i
         if(i>0&&j>0) {
