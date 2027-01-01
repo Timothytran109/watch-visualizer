@@ -1,8 +1,11 @@
 // Deterministic NH38 audit capture. A virtual clock fixes the balance and rotor phase in every still.
 // Usage with the dev server running: node tests/nh38-audit.mjs <size> <output folder> open closed
 // Set DETAIL=1 to add Macro and Back close-ups. Set SOFTWARE=1 on machines without a GPU.
-import { mkdirSync } from 'node:fs'
+// Set SCENES=1 to add lighting and mobile stills after the other captures. They always use the open dial,
+// so the script switches it open even when only closed was requested.
+import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { expect } from 'playwright/test'
 
 const [size='40',out='test-results/nh38-audit',...picked]=process.argv.slice(2)
 const states=picked.length?picked:['open','closed']
@@ -76,6 +79,38 @@ try{
       }
       await click('Show customization')
     }
+  }
+  if(process.env.SCENES){
+    const sw=page.getByRole('switch',{name:'Open heart'})
+    if(await sw.getAttribute('aria-checked')!=='true')await sw.click()
+    skip=true
+    // CSS transitions use real time, not the virtual clock, so turn them off.
+    await page.addStyleTag({content:'*,*::before,*::after{transition:none!important;animation:none!important}'})
+    const light=async label=>{
+      await click('Lighting')
+      await page.getByLabel('Environment',{exact:true}).selectOption({label})
+      await click('Lighting')
+    }
+    // Light and camera easing still change edge pixels for about 48 frames, so settle for 72.
+    // The balance repeats every 4 frames, so a settled scene gives the same image 24 frames later.
+    const scene=async n=>{
+      await advance(72)
+      const before=await page.screenshot()
+      await shot(n)
+      if(!before.equals(readFileSync(`${out}/${n}.png`)))throw new Error(`${n} has not settled`)
+    }
+    await light('Studio');await view('Perspective');await scene(`${size}-open-Studio-Perspective`)
+    for(const env of ['Daylight','Dark studio','Darkness']){
+      await light(env)
+      for(const v of ['Front','Macro']){await view(v);await scene(`${size}-open-${env.replace(' ','-')}-${v}`)}
+    }
+    await light('Studio');await view('Front')
+    const width=await canvas.evaluate(c=>c.width)
+    await page.setViewportSize({width:390,height:844})
+    // A resize blanks the canvas without a clear call. Reset the draw count so the guard needs a new frame.
+    await expect.poll(()=>canvas.evaluate(c=>c.width)).not.toBe(width)
+    await page.evaluate(()=>{window.__drawn=0})
+    await scene(`${size}-open-mobile-Front`)
   }
 }catch(e){process.exitCode=1;console.error(e.message);await page.screenshot({path:out+'/fail.png'})}
 console.log(size,states.join(),'ms',Date.now()-t0,'errors',errors)
