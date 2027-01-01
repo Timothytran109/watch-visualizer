@@ -40,7 +40,10 @@ function gradePenumbra(){
   const chunk=T.ShaderChunk.shadowmap_pars_fragment
   if(chunk.includes('float raised'))return // already applied before a hot reload
   const start=chunk.indexOf('shadow = (\n'), end=chunk.indexOf(') * 0.2;',start)
-  if(start<0||end<0)throw new Error('Unsupported Three.js shadow filter')
+  if(start<0||end<0){
+    console.warn('Unsupported Three.js shadow filter. Using the stock filter.')
+    return
+  }
   const {half,near,far}=shadowBox
   const depth=far-near, f=(n:number)=>n.toFixed(6)
   T.ShaderChunk.shadowmap_pars_fragment=chunk.slice(0,start)+`
@@ -142,6 +145,7 @@ export class StudioLight {
     })
     this.key.shadow.normalBias=.018
     this.key.shadow.bias=-.00009
+    this.key.shadow.radius=2 // only for the stock filter, the graded one ignores it
     this.fill.position.set(35,-30,-28)
     scene.add(this.key,this.fill)
   }

@@ -62,7 +62,10 @@ export function linkProfile(width:number, pitch:number, depth:number, barrel:boo
       // wide center quads instead of bending along triangle diagonals.
       const inside=1-.82*Math.min(1,Math.max(0,-fz*1.55))
       const edge=1-(barrel ? .62 : .16)*Math.abs(axial)**2
-      const occlusion=ao*inside*edge*(1-.89*Math.abs(fy)**5)
+      // The flat side of a link is open to light. A linear ramp toward the wrist
+      // gives it form and stays smooth across the triangle fan that closes it.
+      const occlusion=!barrel&&(k===0||k===7) ? .4+.5*z/depth
+        : ao*inside*edge*(1-.89*Math.abs(fy)**5)
       const u=.5+.32*(k===0 || k===7 ? z/depth : x/width)
       s.point({x,y,z,u,v:.5+y/pitch,occlusion})
       const ny=slope(fy)/pitch,nz=slope(fz)/depth
