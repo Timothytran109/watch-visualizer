@@ -4,8 +4,9 @@ import type { Config } from '../config'
 import type { Dims, Materials } from './shared'
 import { disk, knurl, printRing, ring, tau, turn } from './caseHelpers'
 import { sapphire } from './crystal'
+import * as layout from './movementLayout'
 
-// This is an original illustrative calibre, not a dimensional movement model.
+// This is an original illustrative calibre. Only its diameter and balance axis follow a drawing.
 // Components are built from the rear, with positive local Z pointing out of the back.
 function rearGroup() {
   const group = new T.Group()
@@ -111,6 +112,14 @@ function shading() {
   return new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false})
 }
 
+function outline(arcs:layout.Arc[]) {
+  const shape = new T.Shape()
+  for(const [x,y,r,start,end] of arcs)
+    shape.absarc(x,y,r,T.MathUtils.degToRad(start),T.MathUtils.degToRad(end),end<start)
+  shape.closePath()
+  return shape
+}
+
 function bridge(root:T.Group,mat:T.Material,shape:T.Shape,z:number,depth:number,bevel=.07) {
   const mesh = new T.Mesh(new T.ExtrudeGeometry(shape,{
     depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:1,curveSegments:24
@@ -124,7 +133,7 @@ function wheel(root:T.Group,mat:T.Material,r:number,z:number,n:number) {
   // Brass wheel with teeth and five open spokes.
   const shape = new T.Shape()
   for(let j=0; j<n; j++) {
-    for(const [s,t] of [[0,0],[.17,.18],[.48,.18],[.66,0]]) {
+    for(const [s,t] of [[0,0],[.17,layout.toothHeight],[.48,layout.toothHeight],[.66,0]]) {
       const a = tau*(s+j)/n
       const x = (r+t)*Math.cos(a), y=(r+t)*Math.sin(a)
       if(j+s===0) shape.moveTo(x,y)
@@ -205,7 +214,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   rotor.visible = c.movement!=='Manual'
   const balance = new T.Group()
   const back = caseback(c,d,m)
-  const r = d.dialR-.11
+  const r = layout.plateRadius
   const bright = m.metal('Steel')
   const satin = m.metal('Steel','satin')
   const brushed = m.metal('Steel','brushed')
@@ -218,23 +227,16 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   turn(movement,satin,[[0,.96],[r-.08,.96],[r,1.18],[r,3.38],[r-.18,3.55],[0,3.55]])
   disk(movement,decorated(dark,'plate'),r-.55,3.56,.06,112)
   ring(movement,bright,r-.41,.07,3.55)
-  // The power train is exposed between two sculpted bridges.
-  const upper = new T.Shape()
-  upper.absarc(0,0,r-.77,.34,1.92,false)
-  upper.quadraticCurveTo(-2.95,9.47,-.44,9.2)
-  upper.bezierCurveTo(2.1,8.9,2.53,5.18,4.23,5.37)
-  upper.bezierCurveTo(7.33,6.08,8.27,2.05,10.21,3.7)
-  upper.closePath()
+  // A plain holder ring fills the space between the movement and the case.
+  const holder = d.dialR-.11
+  turn(movement,satin,[[r+.05,.96],[holder,.96],[holder,3.3],[r+.17,3.3],[r+.05,3.18],[r+.05,.96]])
+  // The power train and the balance are exposed between the sculpted bridges.
   const striped=decorated(brushed,'bridge')
-  bridge(movement,striped,upper,3.69,.64)
-  const lower = new T.Shape()
-  lower.absarc(0,0,r-.82,2.52,6.43,false)
-  lower.bezierCurveTo(10.82,2.02,9.65,-1.19,8.62,-1.42)
-  lower.bezierCurveTo(4.2,-2.7,1.6,.6,0,1.02)
-  lower.bezierCurveTo(-2.18,1.49,-2.37,-1.24,-6.21,-.57)
-  lower.bezierCurveTo(-10.62,.59,-10.41,4.38,-10.14,6.53)
-  lower.closePath()
-  bridge(movement,striped,lower,3.69,.55)
+  const {upperBridge,lowerBridge,balanceCock} = layout
+  bridge(movement,striped,outline(upperBridge.outline),3.69,.64)
+  bridge(movement,striped,outline(lowerBridge.outline),3.69,.55)
+  bridge(movement,striped,outline(layout.cockFoot),3.69,.5)
+  bridge(movement,striped,outline(balanceCock.outline),4.27,.09)
 
   const seats:T.BufferGeometry[] = []
   function seat(x:number,y:number,z:number,inner:number,outer:number) {
@@ -248,7 +250,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     rim.position.set(x,y,z)
     movement.add(rim)
   }
-  function screw(x:number,y:number,z:number,size=.55) {
+  function screw(x:number,y:number,z:number,size=layout.screwRadius) {
     seat(x,y,z,size+.15,size+.75)
     rim(x,y,z+.061,size+.06,bright)
     disk(movement,dark,size+.18,z,.075,24).position.set(x,y,z)
@@ -267,38 +269,37 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     disk(movement,ruby,.45,z+.09,.10,24).position.set(x,y,z+.09)
     disk(movement,bright,.16,z+.15,.07,16).position.set(x,y,z+.15)
   }
-  for(const [x,y,radius,count] of [[-.75,5.92,2.52,42],[3.39,3.05,2.28,39],[7.57,.99,2.15,37]]) {
-    wheel(movement,brass,radius,3.69,count).position.set(x,y,3.69)
+  for(const {x,y,r:radius,teeth} of layout.wheels) {
+    wheel(movement,brass,radius,3.69,teeth).position.set(x,y,3.69)
     seat(x,y,3.605,radius*.8,radius+.6)
     rim(x,y,3.92,radius*.90,gold)
     bearing(x,y,4.01)
   }
-  screw(1.15,10.43,4.42)
-  screw(9.34,5.8,4.42)
-  screw(-10.43,-1.99,4.32)
-  screw(-4.29,-9.23,4.32)
-  screw(7.75,-6.38,4.32)
-  bearing(5.2,7.49,4.43)
-  bearing(-3.08,-3.38,4.33)
-  bearing(3.76,-3.56,4.33)
+  // Seat the hardware just above each polished bridge top.
+  for(const [{screws,jewels},z] of [[upperBridge,4.42],[lowerBridge,4.32],[balanceCock,4.44]] as const) {
+    for(const [x,y] of screws) screw(x,y,z)
+    for(const [x,y] of jewels) bearing(x,y,z+.01)
+  }
 
-  balance.position.set(-6.86,4.69,0)
+  // The same balance as the dial side. The cock above carries its jewel.
+  const {x:balanceX,y:balanceY} = layout.mirrored(layout.balance), rimR = layout.balance.rim
+  balance.position.set(balanceX,balanceY,0)
   movement.add(balance)
-  seat(balance.position.x,balance.position.y,3.605,2.9,4.15)
-  turn(balance,gold,[[3.16,3.86],[3.53,3.86],[3.53,4.13],[3.16,4.13],[3.16,3.86]],64)
+  seat(balanceX,balanceY,3.605,rimR-.63,rimR+.62)
+  turn(balance,gold,[[rimR-.3,3.86],[rimR,3.86],[rimR,4.13],[rimR-.3,4.13],[rimR-.3,3.86]],64)
   for(let j=0;j<3;j++) {
-    const a = tau*j/3
-    const stem = new T.Mesh(new T.BoxGeometry(3.34,.22,.17),brass)
-    stem.position.set(1.66*Math.cos(a),1.66*Math.sin(a),3.96)
+    const a = tau*j/3+tau/4 // The arms line up with the dial side.
+    const stem = new T.Mesh(new T.BoxGeometry(rimR-.19,.22,.17),brass)
+    const middle = (rimR-.19)/2
+    stem.position.set(middle*Math.cos(a),middle*Math.sin(a),3.96)
     stem.rotation.z = a
     balance.add(stem)
   }
   const spring = Array.from({length:154},(_,i)=>{
     const a = i*.27,radius=.37+.014*i
-    return new T.Vector3(Math.cos(a)*radius,Math.sin(a)*radius,4.15)
+    return new T.Vector3(Math.cos(a)*radius,Math.sin(a)*radius,4.1)
   })
   balance.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(spring),180,.038,4),blue))
-  bearing(balance.position.x,balance.position.y,4.27)
   movement.add(new T.Mesh(mergeGeometries(seats),shading()))
 
   // Oscillating half-weight with a pierced, bevelled hub.
@@ -338,12 +339,14 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   strip.closePath()
   bridge(rotor,gold,strip,5.89,.11,.02)
   if(c.branding && c.brand.trim()) {
+    // Long names use tighter spacing, so shrink the letters to match.
+    const textR = w-1.72, spacing = Math.min(.151,2.3/c.brand.length)
     printRing(rotor,w-.62,w-2.9,5.907,ctx=>{
       ctx.fillStyle = '#17130c'
       ctx.textBaseline = 'middle'
       ctx.textAlign = 'center'
-      ctx.font = 'bold 1.45px Georgia'
-      arcedText(ctx,c.brand.toUpperCase(),w-1.72,Math.PI,-Math.min(.151,2.3/c.brand.length),true)
+      ctx.font = `bold ${Math.min(1.45,1.1*textR*spacing)}px Georgia`
+      arcedText(ctx,c.brand.toUpperCase(),textR,Math.PI,-spacing,true)
     })
   }
   turn(rotor,bright,[[0,4.41],[1.61,4.41],[1.61,6.01],[1.44,6.16],[0,6.16]],56)
@@ -357,7 +360,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   disk(rotor,blue,.51,6.34,.11,32)
   for(const group of [movement,balance,rotor]) batch(group)
   return {movement,rotor,back,animate:(elapsed:number)=>{
-    balance.rotation.z = Math.sin(elapsed*tau*3)*2.32
+    balance.rotation.z = layout.rearBalanceAngle(elapsed)
     rotor.rotation.z = .48*Math.sin(elapsed*.67)+.22*Math.sin(elapsed*1.71)
     shadow.rotation.z = rotor.rotation.z
   }}
