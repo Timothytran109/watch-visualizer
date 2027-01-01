@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Config } from '../config'
 import type { Dims, Materials } from './shared'
 import { disk, knurl, printRing, ring, tau, turn } from './caseHelpers'
@@ -79,6 +79,12 @@ function decorated(base:T.MeshStandardMaterial, kind:keyof typeof decorations) {
       ${pattern}
       float plateLine = sin(plateCoord * 42.0) * (1.0 - smoothstep(.7, 3.14, plateFootprint * 42.0));
       roughnessFactor = mix(.12, roughnessFactor, plateFacing);`).replace(
+      '#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      // The grain direction jumps between bevel segments and would break up their reflection.
+      #ifdef USE_ANISOTROPY
+      material.anisotropy *= plateFacing;
+      material.alphaT = mix(pow2(material.roughness), 1.0, pow2(material.anisotropy));
+      #endif`).replace(
       '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       normal = normalize(normal + (plateX * plateDir.x + plateY * plateDir.y) * (${slope}) * plateFacing);`).replace(
       '#include <opaque_fragment>', `
@@ -121,9 +127,10 @@ function outline(arcs:layout.Arc[]) {
 }
 
 function bridge(root:T.Group,mat:T.Material,shape:T.Shape,z:number,depth:number,bevel=.07) {
-  const mesh = new T.Mesh(new T.ExtrudeGeometry(shape,{
+  // A 20 degree crease smooths arcs and near-tangent joins. Outline corners turn by 22 degrees or more.
+  const mesh = new T.Mesh(toCreasedNormals(new T.ExtrudeGeometry(shape,{
     depth,bevelSize:bevel,bevelThickness:bevel,bevelSegments:1,curveSegments:24
-  }),mat)
+  }),.35),mat)
   mesh.position.z = z
   root.add(mesh)
   return mesh
@@ -229,9 +236,10 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   // The power train and the balance are exposed between the sculpted bridges.
   const striped=decorated(brushed,'bridge')
   const {upperBridge,lowerBridge,balanceCock} = layout
-  bridge(movement,striped,outline(upperBridge.outline),3.69,.64)
-  bridge(movement,striped,outline(lowerBridge.outline),3.69,.55)
-  bridge(movement,striped,outline(layout.cockFoot),3.58,.61) // Rooted in the deck.
+  // Every foot is rooted in the deck.
+  bridge(movement,striped,outline(upperBridge.outline),3.58,.75)
+  bridge(movement,striped,outline(lowerBridge.outline),3.58,.66)
+  bridge(movement,striped,outline(layout.cockFoot),3.58,.61)
   bridge(movement,striped,outline(balanceCock.outline),4.27,.09)
 
   const seats:T.BufferGeometry[] = []
@@ -247,7 +255,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
     movement.add(rim)
   }
   function screw(x:number,y:number,z:number,size=layout.screwRadius) {
-    seat(x,y,z,size+.15,size+.75)
+    seat(x,y,z,size+.12,size+.38)
     rim(x,y,z+.061,size+.06,bright)
     disk(movement,dark,size+.18,z,.075,24).position.set(x,y,z)
     disk(movement,blue,size,z+.065,.13,24).position.set(x,y,z+.065)
@@ -258,7 +266,7 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   }
   function bearing(x:number,y:number,z:number) {
     // Only jewels set in a bridge have a surface around them to shade.
-    if(z>4.3) seat(x,y,z,.74,1.34)
+    if(z>4.3) seat(x,y,z,.70,.98)
     rim(x,y,z+.075,.715,dark)
     rim(x,y,z+.127,.53,bright)
     disk(movement,gold,.68,z,.17,32).position.set(x,y,z)
