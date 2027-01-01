@@ -130,7 +130,7 @@ function clasp(c:Config,d:Dims,m:Materials) {
   root.name='Folding clasp'
   // The parts below are placed around a strap end at z -48.
   const offset=claspZ(d)+48
-  const split=new TessellateModifier(2.5,6)
+  const split=new TessellateModifier(2.5,8)
   const width=d.lugWidth-3.35+(4-strapTaper(c))
   const brushed=m.metal(c.outerMetal,'brushed'),bright=m.metal(c.outerMetal,'polished')
   const detail=m.metal(c.centerMetal,'polished')

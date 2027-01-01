@@ -136,7 +136,7 @@ function lugs(root:T.Group,d:Dims,m:Materials,metal:Metal,shape:Config['caseShap
 }
 
 /** Two shoulders beside the crown. Their tails end inside the case wall. */
-function crownGuards(mount:T.Group,d:Dims,mat:T.Material) {
+function crownGuards(mount:T.Group,d:Dims,mat:T.Material,position:CrownPosition) {
   const r = d.r, bevel = .28
   for(const s of [-1,1]) {
     const shape = new T.Shape()
@@ -146,7 +146,8 @@ function crownGuards(mount:T.Group,d:Dims,mat:T.Material) {
     shape.bezierCurveTo(r+1.5,5.4*s,r-.4,6.6*s,r-2.4,8.2*s)
     shape.closePath()
     const guard = new T.Mesh(new T.ExtrudeGeometry(shape,{
-      depth:3.4,curveSegments:32,
+      // At 4 the guard meets the lug where it starts to drop.
+      depth:position===4 ? 3.25 : 3.4,curveSegments:32,
       bevelSize:bevel,bevelThickness:bevel,bevelOffset:-bevel,bevelSegments:4
     }),mat)
     guard.name = 'Crown guard'
@@ -161,7 +162,7 @@ function crown(root:T.Group,d:Dims,m:Materials,metal:Metal,caseMetal:Metal,posit
   mount.name = 'Crown assembly'
   mount.rotation.z = crownAngles[position]
   root.add(mount)
-  if(guards) crownGuards(mount,d,m.metal(caseMetal,'satin'))
+  if(guards) crownGuards(mount,d,m.metal(caseMetal,'satin'),position)
   const group = new T.Group()
   mount.add(group)
   group.position.set(d.r-.22,0,-2.12)
