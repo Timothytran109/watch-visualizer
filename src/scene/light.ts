@@ -24,9 +24,11 @@ const presets = {
 } as const
 export const backdrop=(e:Environment)=>presets[e][5]
 
-// The key light and its shadow box, in millimetres.
+// The key light and its shadow box, in millimetres. The camera keeps the watch axis
+// upright, so at every light angle the strap loop hangs below the dial in the map.
+// The box sits low to hold the clasp.
 const keyRise=70, keyFront=83
-const shadowBox={half:37,near:5,far:200}
+const shadowBox={half:42,drop:16.5,near:5,far:200}
 // The bezel casts on the lugs and fitted end links from more than `gap` away toward
 // the light. In the zone around them, such far shade blurs by about one flute. It
 // fades in from `dial` to `rim` and out from `lugs` to `links`, all measured from the
@@ -51,11 +53,11 @@ function gradePenumbra(){
     console.warn('Unsupported Three.js shadow filter. Using the stock filter.')
     return
   }
-  const {half,near,far}=shadowBox
+  const {half,drop,near,far}=shadowBox
   const depth=far-near, f=(n:number)=>n.toFixed(6)
   T.ShaderChunk.shadowmap_pars_fragment=chunk.slice(0,sum)+`
     #ifndef USE_REVERSED_DEPTH_BUFFER
-    vec3 fromCenter=vec3((shadowCoord.xy-0.5)*${f(half*2)},shadowCoord.z*${f(depth)}-${f(Math.hypot(keyRise,keyFront)-near)});
+    vec3 fromCenter=vec3((shadowCoord.xy-vec2(0.5,${f(.5+drop/half/2)}))*${f(half*2)},shadowCoord.z*${f(depth)}-${f(Math.hypot(keyRise,keyFront)-near)});
     float reach=length(fromCenter);
     float zone=smoothstep(${f(shade.dial)},${f(shade.rim)},reach)*(1.0-smoothstep(${f(shade.lugs)},${f(shade.links)},reach));
     if(zone>0.0){
@@ -157,9 +159,11 @@ export class StudioLight {
     this.key.castShadow=true
     this.key.shadow.mapSize.set(2048,2048)
     Object.assign(this.key.shadow.camera,{
-      left:-shadowBox.half,right:shadowBox.half,bottom:-shadowBox.half,top:shadowBox.half,
+      left:-shadowBox.half,right:shadowBox.half,
+      bottom:-shadowBox.half-shadowBox.drop,top:shadowBox.half-shadowBox.drop,
       near:shadowBox.near,far:shadowBox.far
     })
+    this.key.shadow.camera.up.set(0,0,1)
     this.key.shadow.normalBias=.018
     this.key.shadow.bias=-.00009
     this.key.shadow.radius=2 // texels, the contact edge
