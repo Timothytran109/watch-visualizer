@@ -350,7 +350,9 @@ export function createMovement(c:Config,d:Dims,m:Materials) {
   bridge(rotor,gold,strip,5.89,.11,.02)
   if(c.branding && c.brand.trim()) {
     // Measure, space and draw the same visible characters.
-    const text = Array.from(new Intl.Segmenter().segment(c.brand.toUpperCase()),s=>s.segment)
+    const brand = c.brand.toUpperCase()
+    // Firefox before 125 has no Segmenter.
+    const text = 'Segmenter' in Intl ? Array.from(new Intl.Segmenter().segment(brand),s=>s.segment) : [...brand]
     const textR = w-1.72, spacing = Math.min(.151,2.3/text.length)
     printRing(rotor,w-.62,w-2.9,5.907,ctx=>{
       ctx.fillStyle = '#17130c'

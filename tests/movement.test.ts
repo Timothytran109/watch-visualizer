@@ -275,3 +275,19 @@ test('rotor name is fitted and centered by visible characters',()=>{
     found.slice(1).forEach((d,i)=>assert.ok(Math.abs(found[i].angle-d.angle-spacing)<1e-9))
   }
 })
+test('the rotor name still prints without Intl.Segmenter',()=>{
+  const saved = Intl.Segmenter
+  Reflect.deleteProperty(Intl,'Segmenter')
+  try {
+    draws.length = 0
+    build(40,'Vellune')
+    assert.equal(draws.filter(d=>d.font.includes('Georgia')).map(d=>d.text).join(''),'VELLUNE')
+  } finally { Object.defineProperty(Intl,'Segmenter',{value:saved,configurable:true,writable:true}) }
+})
+test('bevels replace the grain frame before lights are computed',()=>{
+  const shader = {...T.ShaderLib.physical,uniforms:{}}
+  named(build(40).movement,'Steelbrushed').material.onBeforeCompile(shader as never,null as never)
+  const frame = shader.fragmentShader.indexOf('material.anisotropyT = normalize(cross(normal')
+  assert.ok(frame>shader.fragmentShader.indexOf('#include <lights_physical_fragment>'))
+  assert.ok(frame<shader.fragmentShader.indexOf('#include <lights_fragment_begin>'))
+})
