@@ -16,6 +16,7 @@ Fix the ranked defects from the [NH38 visual audit](../../PROGRESS.md#nh38-visua
 6. **Audit coverage.** `tests/nh38-audit.mjs` also captures Perspective, Daylight, Dark studio, Darkness and a 390 px viewport, with a fixed clock.
 7. **Integration.** Unit tests, build, all Edge suites and frame pacing pass one at a time. Before and after captures use the same poses. Saved builds and JSON load unchanged. Scores are updated.
 8. **Round wrist loop.** Requested by the user on 2026-12-31 with a reference photo. In Side view the strap loop, from crystal to clasp, is at least 0.85 times as deep as it is tall at 36, 40 and 41 mm (about 0.72 before). The curve has no flat side and no kink at the lugs or clasp. All seven strap types follow it, and Side and Perspective keep the whole loop in frame on desktop and mobile.
+9. **Curved case.** Requested by the user on 2026-12-31. Case drawings and side photos show lugs that arch toward the wrist, with tips about level with the caseback. All six case shapes follow one arch. Lug tips end within 0.5 mm of the caseback plane (about 2.4 mm above it before). End links, spring bars and straps follow without gaps. The bezel seat, crown, movement and plan outline do not change.
 
 ## Tasks
 
@@ -25,7 +26,7 @@ Fix the ranked defects from the [NH38 visual audit](../../PROGRESS.md#nh38-visua
 | T-18 | Smooth bevels and tight seats per docs/specs/nh38-audit-fixes.md | T-17 | 2 | no | Claude Opus 5.6 medium | src/watch/movement.ts | part18 | criteria 3, 4 |
 | T-19 | Bezel shadow and side light per docs/specs/nh38-audit-fixes.md | - | 3 | no | Claude Opus 5.6 high | src/scene/light.ts, src/watch/links.ts | part19 | criterion 5 |
 | T-20 | Lighting and mobile audit captures per docs/specs/nh38-audit-fixes.md | - | 2 | no | Claude Opus 5.6 medium | tests/nh38-audit.mjs | part20 | criterion 6 |
-| T-22 | Round wrist loop per docs/specs/nh38-audit-fixes.md | T-19 | 2 | no | Lead | src/watch/bracelet.ts, src/scene/camera.ts, tests/bracelet.test.ts | part22 | criterion 8 |
+| T-22 | Round wrist loop and curved case per docs/specs/nh38-audit-fixes.md | T-19 | 2 | no | Lead | src/watch/bracelet.ts, src/watch/case.ts, src/watch/links.ts, src/watch/shared.ts, src/scene/camera.ts, tests/bracelet.test.ts | part22 | criteria 8 and 9 |
 | T-21 | Integration and rescoring per docs/specs/nh38-audit-fixes.md | T-17, T-18, T-19, T-20, T-22 | 2 | no | Lead | docs/screenshots/, PROGRESS.md, HANDOFF.md | part21 | criterion 7 |
 
 T-17, T-19 and T-20 can run in parallel. T-18 waits for T-17 because both edit movement.ts. Sol at High reviews each diff read-only before integration.
