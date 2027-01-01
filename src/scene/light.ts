@@ -28,11 +28,11 @@ export const backdrop=(e:Environment)=>presets[e][5]
 // upright, so at every light angle the strap loop hangs below the dial in the map.
 // The box sits low to hold the clasp.
 const keyRise=70, keyFront=83
-const shadowBox={half:42,drop:16.5,near:5,far:200}
+const shadowBox={half:42,drop:17,near:5,far:200}
 // The bezel casts on the lugs and fitted end links from more than `gap` away toward
 // the light. In the zone around them, such far shade blurs by about one flute. It
 // fades in from `dial` to `rim` and out from `lugs` to `links`, all measured from the
-// watch center. The dial and bracelet keep the stock filter and its contact edge.
+// watch center. The dial and nearly all of the bracelet keep the stock filter.
 const shade={soft:.65,gap:.6,dial:16.5,rim:18,lugs:24,links:28}
 
 // Three.js filters every occluder with one radius, and a wide radius makes sloped
@@ -49,7 +49,7 @@ function gradePenumbra(){
   const tidy=(glsl:string)=>glsl.replace(/\/\/.*/g,'').replace(/\s+/g,' ')
   const start=chunk.indexOf('vec2 texelSize'), sum=chunk.indexOf('shadow = (\n',start)
   const end=chunk.indexOf('* 0.2;',sum)+6
-  if(start<0||tidy(chunk.slice(start,end))!==tidy(expected)){
+  if(start<0||sum<0||tidy(chunk.slice(start,end))!==tidy(expected)){
     console.warn('Unsupported Three.js shadow filter. Using the stock filter.')
     return
   }
