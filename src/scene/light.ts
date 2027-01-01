@@ -27,38 +27,51 @@ export const backdrop=(e:Environment)=>presets[e][5]
 // The key light and its shadow box, in millimetres.
 const keyRise=70, keyFront=83
 const shadowBox={half:37,near:5,far:200}
-// Occluders closer than `gap` toward the light cast a `contact` edge. Farther ones,
-// such as the fluted bezel over the lugs and end links, blur by about one flute.
-// Receivers within `dial` of the watch center keep the contact edge, so hands stay
-// readable at every case size. The soft edge is complete at `rim`, the 36 mm case edge.
-const shade={contact:.072,soft:.65,gap:.6,dial:16.5,rim:18}
+// The bezel casts on the lugs and fitted end links from more than `gap` away toward
+// the light. In the zone around them, such far shade blurs by about one flute. It
+// fades in from `dial` to `rim` and out from `lugs` to `links`, all measured from the
+// watch center. The dial and bracelet keep the stock filter and its contact edge.
+const shade={soft:.65,gap:.6,dial:16.5,rim:18,lugs:24,links:28}
 
 // Three.js filters every occluder with one radius, and a wide radius makes sloped
 // surfaces shade themselves. Testing the same depth map again with the receiver
 // raised by the gap separates far occluders from near ones, without another pass.
+// This applies to every 2D shadow. The key light is the only one that casts here.
 function gradePenumbra(){
   const chunk=T.ShaderChunk.shadowmap_pars_fragment
-  if(chunk.includes('float raised'))return // already applied before a hot reload
-  const start=chunk.indexOf('shadow = (\n'), end=chunk.indexOf(') * 0.2;',start)
-  if(start<0||end<0){
+  if(chunk.includes('float zone'))return // already applied before a hot reload
+  // The graded filter uses the names in this block, so all of it has to match.
+  const tap=(i:number)=>`texture( shadowMap, vec3( shadowCoord.xy + vogelDiskSample( ${i}, 5, phi ) * radius, shadowCoord.z ) )`
+  const expected=`vec2 texelSize = vec2( 1.0 ) / shadowMapSize; vec2 radius = shadowRadius * texelSize;
+    float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2; shadow = ( ${[0,1,2,3,4].map(tap).join(' + ')} ) * 0.2;`
+  const tidy=(glsl:string)=>glsl.replace(/\/\/.*/g,'').replace(/\s+/g,' ')
+  const start=chunk.indexOf('vec2 texelSize'), sum=chunk.indexOf('shadow = (\n',start)
+  const end=chunk.indexOf('* 0.2;',sum)+6
+  if(start<0||tidy(chunk.slice(start,end))!==tidy(expected)){
     console.warn('Unsupported Three.js shadow filter. Using the stock filter.')
     return
   }
   const {half,near,far}=shadowBox
   const depth=far-near, f=(n:number)=>n.toFixed(6)
-  T.ShaderChunk.shadowmap_pars_fragment=chunk.slice(0,start)+`
-    float raised=shadowCoord.z-${f(shade.gap/depth)};
+  T.ShaderChunk.shadowmap_pars_fragment=chunk.slice(0,sum)+`
+    #ifndef USE_REVERSED_DEPTH_BUFFER
     vec3 fromCenter=vec3((shadowCoord.xy-0.5)*${f(half*2)},shadowCoord.z*${f(depth)}-${f(Math.hypot(keyRise,keyFront)-near)});
-    float soft=mix(${f(shade.contact/half/2)},${f(shade.soft/half/2)},smoothstep(${f(shade.dial)},${f(shade.rim)},length(fromCenter)));
-    float close=0.0, distant=0.0;
-    for(int i=0;i<5;i++){
-      vec2 p=shadowCoord.xy+vogelDiskSample(i,5,phi)*${f(shade.contact/half/2)};
-      close+=texture(shadowMap,vec3(p,raised))-texture(shadowMap,vec3(p,shadowCoord.z));
-    }
-    for(int i=0;i<12;i++)
-      distant+=texture(shadowMap,vec3(shadowCoord.xy+vogelDiskSample(i,12,phi)*soft,raised));
-    shadow=(1.0-close/5.0)*distant/12.0;
-`+chunk.slice(end+8)
+    float reach=length(fromCenter);
+    float zone=smoothstep(${f(shade.dial)},${f(shade.rim)},reach)*(1.0-smoothstep(${f(shade.lugs)},${f(shade.links)},reach));
+    if(zone>0.0){
+      float raised=shadowCoord.z-${f(shade.gap/depth)};
+      vec2 wide=mix(radius,vec2(${f(shade.soft/half/2)}),zone);
+      float close=0.0, distant=0.0;
+      for(int i=0;i<5;i++){
+        vec2 p=shadowCoord.xy+vogelDiskSample(i,5,phi)*radius;
+        close+=texture(shadowMap,vec3(p,raised))-texture(shadowMap,vec3(p,shadowCoord.z));
+      }
+      for(int i=0;i<12;i++)
+        distant+=texture(shadowMap,vec3(shadowCoord.xy+vogelDiskSample(i,12,phi)*wide,raised));
+      shadow=(1.0-close/5.0)*distant/12.0;
+    } else
+    #endif
+    `+chunk.slice(sum)
 }
 gradePenumbra()
 
@@ -100,12 +113,16 @@ function studioMap(){
         if(v>.7)power=2.7
       }
       if(Math.abs(z)<.095)power=.022
-      // A graded card at each side lights the case flank and crown. Frontal 45 degree
-      // chamfers mirror z near zero, so the card stays dark there and past z .15.
-      if(z>-.21&&z<.15&&Math.abs(y)<.8){
-        const front=1.3*T.MathUtils.smoothstep(z,-.02,.07), rear=1.1*T.MathUtils.smoothstep(-z,.04,.2)
-        power=Math.max(.022,(.04+front+rear)*(1-(y/.8)**2)*(1+.6*y))
-      }
+      // Two soft cards at each side light the flank and crown, then the clasp. Both
+      // fade into the map. Chamfers seen from the front mirror the dark gap between
+      // them. The front card slants because upper lug chamfers seen from the back
+      // mirror angles just ahead of the flank.
+      const {smoothstep}=T.MathUtils
+      const slant=z+.1*Math.max(0,y)
+      const front=smoothstep(slant,-.02,.05)*(1-smoothstep(slant,.05,.12))
+      const rear=smoothstep(-z,.12,.17)*(1-smoothstep(-z,.18,.21))
+      const card=(front+rear)*(1-smoothstep(Math.max(y,-1.8*y),.5,.85))
+      power=T.MathUtils.lerp(power,(1.2+.14*Math.sign(z))*(1+.6*y),card)
       if(Math.abs(z+.26)<.052)power=4.7
       if(Math.abs(v-.955)<.032)power=5.1
       const k=(i+j*W)*4
@@ -145,7 +162,7 @@ export class StudioLight {
     })
     this.key.shadow.normalBias=.018
     this.key.shadow.bias=-.00009
-    this.key.shadow.radius=2 // only for the stock filter, the graded one ignores it
+    this.key.shadow.radius=2 // texels, the contact edge
     this.fill.position.set(35,-30,-28)
     scene.add(this.key,this.fill)
   }
