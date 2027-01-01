@@ -21,7 +21,7 @@ const poses:Record<View,Pose>={
 }
 const clamp=T.MathUtils.clamp
 export class CameraRig {
-  camera=new T.PerspectiveCamera(20,1,.4,600)
+  camera=new T.PerspectiveCamera(20,1,.4,1400)
   private goal={...poses.Perspective}
   private pose={...this.goal}
   moving=false
