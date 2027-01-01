@@ -93,18 +93,55 @@ The [acceptance criteria](docs/specs/phase-1b.md) cover T-9 through T-16. The pl
 
 All 21 unit tests passed. The production build succeeded with a 950.5 kB minified main bundle and the existing Vite size warning. Edge passed the component, artwork, browser, foundation and Phase 1 suites. The component check covered selection, save and reload, JSON, a 3200-pixel PNG and 390-pixel layout. The rotating default at 1280 × 800 on M2 Metal measured 60.0 callbacks per second over 100 intervals and 16.8 ms p95, compared with 60.0 and 16.7 ms in Phase 1. This short test does not measure every combination or physical mobile performance.
 
-## NH38 visual audit | Captures ready, scoring open
+## NH38 visual audit | Scored
 
-[tests/nh38-audit.mjs](tests/nh38-audit.mjs) captures Emerald Open Heart in Studio light at 10:10 with a fixed animation phase, 1440 × 940. [The captures](docs/screenshots/nh38-audit/) cover 36, 40 and 41 mm, open and closed, in Front, Macro, Side, Back and Bracelet, plus Macro and Back close-ups. The files are WebP copies at quality 92. The script writes the original PNGs.
+2026-12-31. Emerald Open Heart, Studio light, 10:10, fixed animation phase, 1440 × 940, 36, 40 and 41 mm, open and closed. [The captures](docs/screenshots/nh38-audit/) now come from headless Edge on Apple M2 Metal with Node 26.14.0 and replace the earlier software-rendered set. No console errors. All 42 stills were inspected, plus eight one-off stills of the 40 mm open dial in Perspective, Daylight, Dark studio, Darkness and a 390 px viewport.
 
 ```sh
 DETAIL=1 node tests/nh38-audit.mjs 40 test-results/nh38-audit open closed
 ```
 
-These ran in Edge 159.0.4402.72 on Linux with SwiftShader software rendering (`SOFTWARE=1`) and Node 26.15.1. There were no console errors. The 21 unit tests and the build passed. The Edge regression suites and frame pacing were not run. Only the 40 mm open Macro and Back views and their close-ups have been inspected. No scores are assigned yet.
+**Capture defect fixed.** 12 of the 42 earlier stills had no watch: closed Front, Macro, Bracelet and Macro close-up at all three sizes. The renderer stops drawing a settled closed dial, and the script skipped every draw before the last frame. The script now draws every frame for a closed dial and fails when the final frame is empty. Forcing the old behavior makes it fail as intended. The app was not affected.
 
-| Finding | Evidence | Status |
-| --- | --- | --- |
-| The balance has two positions. Through the dial it is at x -6.83, y -0.56 mm. On the back it is at x 6.86, y 4.69 mm in the same watch coordinates. One physical balance needs one axis | src/watch/openHeart.ts `aperture`, src/watch/movement.ts `balance.position` (mirrored by `rearGroup`), [front](docs/screenshots/nh38-audit/40-open-Macro.webp), [back](docs/screenshots/nh38-audit/40-open-Back.webp) | Confirmed in code and captures |
-| Curved bridge and rotor bevels break into alternating light and dark dashes | [Back close-up](docs/screenshots/nh38-audit/40-open-Back-zoom.webp). Flat normals on each bevel segment are the suspected cause | Visible, cause not tested. Recheck on a GPU |
-| Screw and jewel shading reads as a wide dark halo, not a tight contact shadow | Same close-up. See `seat` in src/watch/movement.ts | Visual judgment. Recheck on a GPU |
+### Scores
+
+Scale from 0 (broken) to 3 (reference match). These are provisional visual judgments. No authorized reference photo is available, so no gate can score 3. The scores were the same at 36, 40 and 41 mm.
+
+| Gate | Open | Closed | Reason |
+| --- | --- | --- | --- |
+| Proportions | 1 | 2 | Silhouette, hands and dial are balanced. Open dial: the balance is in two places. Both: the movement plate grows with the case |
+| Fit seams | 2 | 2 | End links, lugs and bezel meet without visible gaps. On the back, the balance rim passes under the bridge edge |
+| Machining | 1 | 1 | Fluting, brushing and perlage read well. Bridge and rotor bevels break into dashes |
+| Metal response | 2 | 2 | Front and Bracelet show clear highlights. Side view links and case flank are almost black |
+| Lens readability | 2 | 2 | Dial stays readable in every view. Flat sapphire is nearly invisible at the front |
+| Dial details | 2 | 2 | Markers, track and sunburst are crisp. The bronze seconds hand has low contrast on green |
+| Typography | 2 | 2 | Dial and caseback text is legible with even spacing |
+| Lume | 2 | 2 | Hands and markers are clear in Darkness. No measured emission |
+| Shadows | 1 | 1 | Hand and marker shadows are good. Screws and jewels have wide halos. The bezel casts a hard sawtooth shadow |
+
+### Ranked defects
+
+| Rank | Defect | Where | Evidence and cause |
+| --- | --- | --- | --- |
+| 1 | The balance is in two places, 14.7 mm apart. It also has a different rim radius (3.11 and 3.53 mm) and turns in opposite directions on each side | Macro against Back | Confirmed in code. src/watch/openHeart.ts `aperture` uses the TMI drawing. src/watch/movement.ts `balance.position` does not |
+| 2 | The movement grows with the case. The plate is 28.08 mm at 36 mm and 33.08 mm at 41 mm. TMI gives 27.40 mm | Back, all sizes | Confirmed in code. `r = d.dialR-.11` in src/watch/movement.ts |
+| 3 | Curved bridge and rotor bevels break into light and dark dashes | Back, all sizes | Confirmed on the GPU. Smoothing the normals in a browser-only test [removed most dashes](docs/screenshots/nh38-audit/proof-bevel-normals.webp). Short dashes remain at the tightest curves |
+| 4 | The fluted bezel casts a hard sawtooth shadow on end links and lugs | Bracelet, Perspective (the default view) | Confirmed. It disappears with shadows off. A map four times wider and taller keeps the same shape, so resolution is not the cause |
+| 5 | Case flank, links and crown face are almost black from the side | Side, all sizes | Visible. The dark side card in `studioMap` (src/scene/light.ts) is the likely cause. Not tested |
+| 6 | Screw and jewel shading reads as a wide halo | Back, all sizes | Confirmed on the GPU. A narrower ring in a browser-only test [reads as contact](docs/screenshots/nh38-audit/proof-tight-seats.webp) |
+| 7 | Bronze seconds hand is hard to see on green | Front | Visual judgment. Preset color, not a rendering fault |
+
+The two proof stills show a different rotor position from the baseline still.
+
+### Missing references
+
+- Owned or authorized photos of a real NH38A: back with rotor at two positions, macro of the balance through an open dial, and bridge edges at close range.
+- Photos of a real fluted bezel and bracelet under a known light, including the side view.
+- Measured balance wheel diameter, rear balance and bridge positions, rotor diameter and holder ring dimensions. The TMI drawing used here gives the opening center, the movement diameter and the height only.
+- Supplier case, dial, crystal and end-link drawings. Fit stays unknown.
+
+### Verification
+
+21 unit tests and the production build passed (950.5 kB main bundle, existing size warning). The Edge browser, artwork, Phase 1, component and foundation suites passed one at a time. Frame pacing on the rotating default watch was 60.0 callbacks per second with a 16.8 ms p95 over 100 intervals, 1227 × 980 buffer, M2 Metal. This is unchanged from Phase 1B and does not measure GPU completion. Physical phones were not tested.
+
+The [proposed fixes](docs/specs/nh38-audit-fixes.md) wait for user approval.

@@ -6,26 +6,19 @@ Read the [master specification](docs/specs/vellune-master.md) for current decisi
 
 ## Claude lead checkpoint
 
-Resume from **`feature/vellune-phase-1b`**. The last application and evidence checkpoint is `3f84b02`. All seven Phase 1B areas and the shared controls are integrated. No implementation task was in flight at handoff. Check `git status -sb`, `git worktree list` and the current PR bases before building. Review the stack in dependency order.
+Pull requests 1 to 4 are merged. `main` at `c8ece70` holds the foundation, Phase 1, Phase 1B and the first audit captures. Resume from **`feature/vellune-nh38-audit`**, which branches from that commit. Check `git status -sb` and `git worktree list` before building. Existing `feat/T-4` to `feat/T-16` worktrees are finished and preserved.
 
-| Draft | Head | Base at handoff | Contents |
-| --- | --- | --- | --- |
-| [#1](https://github.com/Timothytran109/watch-visualizer/pull/1) | `feature/vellune-foundation` | `main` | Master spec, NH38 diameter, artwork, NH34 and Manual |
-| [#2](https://github.com/Timothytran109/watch-visualizer/pull/2) | `feature/vellune-phase-1` | `feature/vellune-foundation` | Live time, NH38 presets, dial finishes, chapter rings and optics |
-| [#3](https://github.com/Timothytran109/watch-visualizer/pull/3) | `feature/vellune-phase-1b` | `feature/vellune-phase-1` | Dive inserts, hands, cases, straps, dial options, movement detail and usage reports |
+Never push directly to `main`. Get user approval before merging, deploying, paying for services or performing destructive operations.
 
-The third branch includes the earlier two. Recheck the stack if a PR has since merged. Feature commits, feature pushes and draft PRs are authorized. Get user approval before merging, deploying, paying for services or performing destructive operations.
+**Last verified run.** On 2026-12-31 all 21 unit tests, the production build and the Edge suites passed. The M2 delivered about 60 animation callbacks per second on the rotating default watch. The main bundle triggers a size warning at 950.5 kB. Phone evidence uses a narrow desktop viewport. See [progress](PROGRESS.md) for details.
 
-**Last verified run.** All 21 unit tests, the production build and the Edge suites passed. The M2 delivered about 60 animation callbacks per second on the rotating default watch. The main bundle triggered a size warning at 950.5 kB. Phone evidence uses a narrow desktop viewport. See [Phase 1B captures](docs/screenshots/phase-1b/) and [progress](PROGRESS.md) for details.
+**Model and usage.** Claude leads. Prefer Opus 5.6 Medium for routine work and High for complex graphics. Use Sol High for reviewers and keep other Codex use low. Check returned model metadata. Use `npm run usage` for local worker results and `npm run usage:claude` for saved sessions in this checkout. The reports can overlap and cannot show remaining subscription allowance. See [usage instructions](README.md#local-usage-reports).
 
-**Model and usage.** Claude leads. Prefer Opus 5.6 Medium for routine work and review, High for complex graphics. Keep Codex use low. The previous CLI warned about the model name while completed calls reported `claude-opus-5-6`. Check returned model metadata. Use `npm run usage` for local worker results and `npm run usage:claude` for saved sessions in this checkout. The reports can overlap and cannot show remaining subscription allowance. See [usage instructions](README.md#local-usage-reports).
+## Next task | NH38 audit fixes
 
-## Suggested next task | NH38 visual audit
+The audit is scored in [progress](PROGRESS.md#nh38-visual-audit--scored). The [fix spec](docs/specs/nh38-audit-fixes.md) proposes T-17 to T-21. It needs user approval before any task starts. The top issue is the balance, which has different positions on the dial side and the back.
 
-1. Start with Emerald Open Heart in Edge. Select **Display time > Photography · 10:10**, Studio lighting and a 1440 × 940 viewport. Compare open and closed dials in Front, Macro, Side, Back and Bracelet views. The balance keeps moving independently.
-2. Check aperture edges, hand clearance, end-link seams, reflections and movement shading. Compare with [existing captures](docs/screenshots/phase-1/) and [reference boundaries](docs/REFERENCES.md). Repeat at 36 and 41 mm. Record the preset, view, light, size and reproduction steps for each defect.
-3. Rank findings by visibility and impact. Use the [master quality gates](docs/specs/vellune-master.md#quality-gates). The first deliverable is a scored comparison with a proposed fix for the highest priority issue. Document missing reference photos or measurements. Supplier fit remains unknown.
-4. For implementation, scope a new task in tstack. Verify the fix at the same poses, check saved builds and compare frame pacing. Preserve live time on launch. A true integrated bracelet, a single pass NATO strap and moving skeleton gears remain future work.
+After approval, set up the task table and claims as the spec describes. Verify each fix at the same poses, check saved builds and compare frame pacing. Preserve live time on launch. A true integrated bracelet, a single pass NATO strap and moving skeleton gears remain future work.
 
 ## Original vision
 
@@ -36,7 +29,7 @@ Read the [original project brief](docs/PROJECT_BRIEF.md) for the full vision, vi
 1. Read [README](README.md) for controls and architecture, [reference boundaries](docs/REFERENCES.md) for sourced dimensions and [progress](PROGRESS.md) for prior checks.
 2. Run `git status -sb`. Use Node 26 and npm 12. In a fresh checkout run `npm ci`, then `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Open [the studio](http://127.0.0.1:5173/).
 3. Select Emerald Open Heart and open Build summary. Expand NH38A dimensions & dial clearance. Enter 29.15 mm, close the dialog and reopen it. The active build should retain the diameter. Save the build and load it after a refresh to check persistence.
-4. Review the [implemented diameter contract](docs/specs/nh38-dial-diameter.md) before changing build data. The next [roadmap](ROADMAP.md) priority is a visual audit. Collect NH38 supplier evidence in parallel.
+4. Review the [implemented diameter contract](docs/specs/nh38-dial-diameter.md) before changing build data. The [audit fixes](docs/specs/nh38-audit-fixes.md) come next. Collect NH38 supplier evidence in parallel.
 
 ## Coordinate work
 
