@@ -24,6 +24,41 @@ const presets = {
 } as const
 export const backdrop=(e:Environment)=>presets[e][5]
 
+// The key light and its shadow box, in millimetres.
+const keyRise=70, keyFront=83
+const shadowBox={half:37,near:5,far:200}
+// Occluders closer than `gap` toward the light cast a `contact` edge. Farther ones,
+// such as the fluted bezel over the lugs and end links, blur by about one flute.
+// Receivers within `dial` of the watch center keep the contact edge, so hands stay
+// readable at every case size. The soft edge is complete at `rim`, the 36 mm case edge.
+const shade={contact:.072,soft:.65,gap:.6,dial:16.5,rim:18}
+
+// Three.js filters every occluder with one radius, and a wide radius makes sloped
+// surfaces shade themselves. Testing the same depth map again with the receiver
+// raised by the gap separates far occluders from near ones, without another pass.
+function gradePenumbra(){
+  const chunk=T.ShaderChunk.shadowmap_pars_fragment
+  if(chunk.includes('float raised'))return // already applied before a hot reload
+  const start=chunk.indexOf('shadow = (\n'), end=chunk.indexOf(') * 0.2;',start)
+  if(start<0||end<0)throw new Error('Unsupported Three.js shadow filter')
+  const {half,near,far}=shadowBox
+  const depth=far-near, f=(n:number)=>n.toFixed(6)
+  T.ShaderChunk.shadowmap_pars_fragment=chunk.slice(0,start)+`
+    float raised=shadowCoord.z-${f(shade.gap/depth)};
+    vec3 fromCenter=vec3((shadowCoord.xy-0.5)*${f(half*2)},shadowCoord.z*${f(depth)}-${f(Math.hypot(keyRise,keyFront)-near)});
+    float soft=mix(${f(shade.contact/half/2)},${f(shade.soft/half/2)},smoothstep(${f(shade.dial)},${f(shade.rim)},length(fromCenter)));
+    float close=0.0, distant=0.0;
+    for(int i=0;i<5;i++){
+      vec2 p=shadowCoord.xy+vogelDiskSample(i,5,phi)*${f(shade.contact/half/2)};
+      close+=texture(shadowMap,vec3(p,raised))-texture(shadowMap,vec3(p,shadowCoord.z));
+    }
+    for(int i=0;i<12;i++)
+      distant+=texture(shadowMap,vec3(shadowCoord.xy+vogelDiskSample(i,12,phi)*soft,raised));
+    shadow=(1.0-close/5.0)*distant/12.0;
+`+chunk.slice(end+8)
+}
+gradePenumbra()
+
 // Linear radiance, in an equirectangular image. The gridded strip lights,
 // black flags and large graduated scrims are reflected in machined edges.
 function studioMap(){
@@ -62,6 +97,12 @@ function studioMap(){
         if(v>.7)power=2.7
       }
       if(Math.abs(z)<.095)power=.022
+      // A graded card at each side lights the case flank and crown. Frontal 45 degree
+      // chamfers mirror z near zero, so the card stays dark there and past z .15.
+      if(z>-.21&&z<.15&&Math.abs(y)<.8){
+        const front=1.3*T.MathUtils.smoothstep(z,-.02,.07), rear=1.1*T.MathUtils.smoothstep(-z,.04,.2)
+        power=Math.max(.022,(.04+front+rear)*(1-(y/.8)**2)*(1+.6*y))
+      }
       if(Math.abs(z+.26)<.052)power=4.7
       if(Math.abs(v-.955)<.032)power=5.1
       const k=(i+j*W)*4
@@ -95,17 +136,19 @@ export class StudioLight {
     scene.environment=this.target.texture
     this.key.castShadow=true
     this.key.shadow.mapSize.set(2048,2048)
-    Object.assign(this.key.shadow.camera,{left:-37,right:37,bottom:-37,top:37,near:5,far:200})
+    Object.assign(this.key.shadow.camera,{
+      left:-shadowBox.half,right:shadowBox.half,bottom:-shadowBox.half,top:shadowBox.half,
+      near:shadowBox.near,far:shadowBox.far
+    })
     this.key.shadow.normalBias=.018
     this.key.shadow.bias=-.00009
-    this.key.shadow.radius=2
     this.fill.position.set(35,-30,-28)
     scene.add(this.key,this.fill)
   }
   update(o:LightOptions,t:number){
     const [env,key,color,fill,darkness]=presets[o.environment]
     const a=o.angle*Math.PI/180
-    this.key.position.set(Math.cos(a)*70,Math.sin(a)*70,83)
+    this.key.position.set(Math.cos(a)*keyRise,Math.sin(a)*keyRise,keyFront)
     this.scene.environmentRotation.y=o.rotation*Math.PI/180
     this.intensity=T.MathUtils.lerp(this.intensity,env*o.intensity,t)
     this.keyPower=T.MathUtils.lerp(this.keyPower,key,t)
