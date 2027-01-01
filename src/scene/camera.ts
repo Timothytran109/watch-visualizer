@@ -12,7 +12,7 @@ interface Pose {
   width:number // the least width to keep in frame, in millimetres
 }
 const poses:Record<View,Pose>={
-  Perspective:{yaw:.35,pitch:-.145,roll:-.40,y:0,z:-26,height:83,width:0},
+  Perspective:{yaw:.35,pitch:-.145,roll:-.40,y:0,z:-22,height:83,width:58},
   Front:{yaw:0,pitch:0,roll:0,y:0,z:0,height:83,width:0},
   Side:{yaw:1.55,pitch:-.07,roll:0,y:0,z:-31,height:86,width:76},
   Back:{yaw:Math.PI-.16,pitch:-.08,roll:0,y:0,z:-4,height:55,width:0},
