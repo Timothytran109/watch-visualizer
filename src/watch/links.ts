@@ -1,6 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import type { Config } from '../config'
-import type { Dims } from './shared'
+import { lugDrop, type Dims } from './shared'
 
 // Total width reduction in mm from the lugs to the clasp.
 export const strapTaper=(c:Config)=>c.taper ?? 4
@@ -62,7 +62,10 @@ export function linkProfile(width:number, pitch:number, depth:number, barrel:boo
       // wide center quads instead of bending along triangle diagonals.
       const inside=1-.82*Math.min(1,Math.max(0,-fz*1.55))
       const edge=1-(barrel ? .62 : .16)*Math.abs(axial)**2
-      const occlusion=ao*inside*edge*(1-.89*Math.abs(fy)**5)
+      // The flat side of a link is open to light. A linear ramp toward the wrist
+      // gives it form and stays smooth across the triangle fan that closes it.
+      const occlusion=!barrel&&(k===0||k===7) ? .4+.5*z/depth
+        : ao*inside*edge*(1-.89*Math.abs(fy)**5)
       const u=.5+.32*(k===0 || k===7 ? z/depth : x/width)
       s.point({x,y,z,u,v:.5+y/pitch,occlusion})
       const ny=slope(fy)/pitch,nz=slope(fz)/depth
@@ -122,7 +125,7 @@ export function fittedEnd(d:Dims, x0:number,x1:number,stagger:number,raised:bool
         const y=from+(to-from)*v
         const top=-.15-(y-d.r)*.21-.016*(y-d.r)**2+(raised ? .12 : 0)
         const edgeVertex=i===0||i===xSteps||j===0||j===ySteps
-        const z=side===0 ? top-(edgeVertex ? .14 : 0) : -4.64+(edgeVertex ? .14 : 0)
+        const z=(side===0 ? top-(edgeVertex ? .14 : 0) : -4.64+(edgeVertex ? .14 : 0))-lugDrop(y,d.lugY)
         s.point({x,y,z,u,v,occlusion:(edgeVertex ? .38 : .98)*(side===1 ? .21 : 1)})
         const a=side*layer+j*columns+i
         if(i>0&&j>0) {

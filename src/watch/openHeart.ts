@@ -2,23 +2,25 @@ import * as T from 'three'
 import type { Config } from '../config'
 import type { Materials } from './shared'
 import { extrusion, Parts, rect } from './dialDetails'
+import { balance, balanceAngle } from './movementLayout'
 
-// Reference center in millimeters from the NH38A drawing. The visible balance
+// The movement layout holds the axis from the NH38A drawing. The visible balance
 // and escapement below are illustrative, not a dimensional movement model.
-export const aperture = { x:-6.827, y:-.558, r:3.80 }
+export const aperture = { x:balance.x, y:balance.y, r:3.80 }
 const tau = Math.PI*2
 
 function disk(r:number,h:number) {
   return new T.CylinderGeometry(r,r,h,64).rotateX(Math.PI/2)
 }
 
+const hoopBevel = .02
 function hoop(r:number,w:number,h:number) {
   const shape = new T.Shape()
   shape.absarc(0,0,r,0,tau,false)
   const cut = new T.Path()
   cut.absarc(0,0,r-w,0,tau,true)
   shape.holes.push(cut)
-  return new T.ExtrudeGeometry(shape,{curveSegments:48,bevelSegments:1,bevelThickness:.02,bevelSize:.02,depth:h})
+  return new T.ExtrudeGeometry(shape,{curveSegments:48,bevelSegments:1,bevelThickness:hoopBevel,bevelSize:hoopBevel,depth:h})
 }
 
 // Static occlusion annulus. Vertex alpha darkens the surfaces behind it.
@@ -75,7 +77,8 @@ export function createBalance(c:Config,m:Materials,face:T.Shape,details:Parts,ro
     points.push(new T.Vector3(Math.cos(a)*rad,Math.sin(a)*rad,-.627))
   }
   fixed.add(new T.TubeGeometry(new T.CatmullRomCurve3(points),270,.034,5,false),steel)
-  wheel.add(hoop(3.11,.27,.125),gold,0,0,-.54)
+  // The bevel grows outward, so start inside the shared rim radius.
+  wheel.add(hoop(balance.rim-hoopBevel,.27-hoopBevel,.125),gold,0,0,-.54)
   wheel.add(new T.TorusGeometry(3.01,.048,8,96),m.metal('Yellow gold'),0,0,-.404)
   // Polished inner edge separates the satin rim from the dark plate.
   wheel.add(new T.TorusGeometry(2.85,.024,8,96),m.metal('Yellow gold'),0,0,-.408)
@@ -112,7 +115,7 @@ export function createBalance(c:Config,m:Materials,face:T.Shape,details:Parts,ro
   support.position.set(x,y,0)
   root.add(support)
   return (time:number,explode:number)=>{
-    rotating.rotation.z = Math.sin(time*3*tau)*2.32
+    rotating.rotation.z = balanceAngle(time)
     support.position.z = -7*explode
     // Dial contact shade fades as the movement separates from the dial.
     dialShade.material.opacity = 1-T.MathUtils.clamp(explode,0,1)
