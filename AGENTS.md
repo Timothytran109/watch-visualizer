@@ -16,4 +16,5 @@ node tests/phase1.mjs
 node tests/components.mjs
 node tests/foundation.mjs
 node tests/performance.mjs
+node tests/launch.mjs
 ```

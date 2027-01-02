@@ -36,7 +36,12 @@ header{height:74px;flex:none;padding:0 clamp(22px,2.65vw,47px);border-bottom:1px
 .dark:before,.custom:before,.dark:after{opacity:0}
 canvas{position:absolute;width:100%;height:100%;display:block;top:0;--frame-top:0;--frame-bottom:66;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-.problem{margin:180px 12%;text-align:center}
+.problem,.stageLoading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 12% 40px;text-align:center}
+.problem p{margin:0;max-width:380px}
+.problem button{background:#ffffffd9;color:var(--ink)}
+.stageLoading{pointer-events:none;font-size:13px;opacity:.75;animation:show .2s ease-out}
+.stageLoading:before{content:'';width:34px;height:34px;border:2px solid #98753e40;border-top-color:var(--gold);border-radius:50%;animation:turn .9s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
 .titleBlock,.stageTools{position:absolute;top:clamp(22px,3.5vh,40px)}
 .titleBlock{left:clamp(25px,2.8vw,48px);max-width:48%}
 .buildName{font:600 clamp(28px,2.35vw,38px)/1.08 var(--serif);letter-spacing:-.85px;max-width:100%;gap:13px;text-align:left}
@@ -140,7 +145,7 @@ dialog::backdrop{background:#191b183d;backdrop-filter:blur(4px)}
 .partRow span{width:26%}
 .partRow input:first-of-type{width:26%}
 .partRow input:nth-of-type(2){width:39%}
-.notice{position:fixed;top:90px;left:50%;transform:translateX(-50%);background:#252621;color:white;border-radius:8px;padding:11px 17px;z-index:6;font-size:13px;pointer-events:none}
+.notice{position:fixed;top:90px;left:50%;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;transform:translateX(-50%);background:#252621;color:white;border-radius:8px;padding:11px 17px;z-index:6;font-size:13px;pointer-events:none}
 .collapsed aside,.full aside,.full header,.full .hidePanel{display:none}
 @media(max-width:1050px){
   .dock{gap:1px;padding:7px}
@@ -201,7 +206,12 @@ dialog::backdrop{background:#191b183d;backdrop-filter:blur(4px)}
   .brand{font-size:16px}
   .dock .divider{display:none}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-height:420px){
+  .problem{padding:0 16px;gap:10px}
+  .problem~.dock,.problem~.titleBlock,.problem~.stageTools{display:none}
+  .stageLoading{font-size:0;padding-bottom:30px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .near .buildName{font:650 13px/1.3 'Manrope Variable',sans-serif;letter-spacing:0;background:#fffffff2;color:var(--ink);border-radius:28px;padding:9px 14px;gap:8px;box-shadow:0 1px 3px #0001}
 .near .buildName svg{width:14px;height:14px;margin:0}
 .near .metadata{display:none}

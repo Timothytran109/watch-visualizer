@@ -6,11 +6,16 @@ import { type Saved, type Build, diameterError, download, parseFile, toFile, tot
 import { hasDate, colorName, insertColors } from '../config'
 import { dimensions } from '../watch/shared'
 import { Tool, Swatch } from './controls'
+import { ShareDialog } from './ShareDialog'
 
 export function Modal({title,close,children}:{title:string,close:()=>void,children:ReactNode}){
   const ref=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{ref.current?.showModal()},[])
-  return <dialog ref={ref} onCancel={e=>{
+  useEffect(()=>{
+    const opener=document.activeElement
+    ref.current?.showModal()
+    return ()=>{if(opener instanceof HTMLElement)opener.focus({preventScroll:true})}
+  },[])
+  return <dialog ref={ref} aria-label={title} onCancel={e=>{
     e.currentTarget.querySelector<HTMLInputElement>('input:focus')?.blur()
     close()
   }} onClick={e=>{if(e.target===ref.current)close()}}>
@@ -18,7 +23,7 @@ export function Modal({title,close,children}:{title:string,close:()=>void,childr
   </dialog>
 }
 const insertName=(hex:string)=>Object.keys(insertColors).find(k=>insertColors[k]===hex)??hex.toUpperCase()
-export type Dialog='Wrist fit estimate'|'Save build'|'My builds'|'Build summary'|'Parts list'|'Reset design'
+export type Dialog='Share design'|'Wrist fit estimate'|'Save build'|'My builds'|'Build summary'|'Parts list'|'Reset design'
 interface Props {
   dialog:Dialog
   open:(d:Dialog|null)=>void
@@ -43,7 +48,7 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
     ]:[]),
     ['Crown',(c.crownPosition??3)+" o'clock"+(c.crownGuards?' · Guards':'')],
     ['Chapter ring',c.chapterRing??'Original'],
-    ['Dial',colorName(c)+' · '+c.finish],['Hands',c.hands+' · '+c.handMetal],
+    ['Dial',colorName(c)+' · '+c.finish],['Hands',c.hands+' · '+c.handMetal],['Seconds hand',(c.secondHand??'Classic')+' · '+c.secondColor.toUpperCase()],
     ...(c.hourColor||c.minuteColor?[['Hand enamel',[
       c.hourColor&&'Hour '+c.hourColor.toUpperCase(),c.minuteColor&&'Minute '+c.minuteColor.toUpperCase()
     ].filter(Boolean).join(' · ')]]:[]),
@@ -88,7 +93,7 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
       <label className="textField">Build name<input autoFocus name="name" required defaultValue={edit?.name??build.name} maxLength={48}/></label>
       <p className="note">Saved on this browser. Export JSON for a portable copy.</p>
       <button className="primary wide">{edit?'Rename':'Save to my builds'}</button>
-    </form>:dialog==='My builds'?<>
+    </form>:dialog==='Share design'?<ShareDialog build={build}/>:dialog==='My builds'?<>
       {!collection.length&&<p className="note">Your collection is empty. Save the current design or import a build.</p>}
       {collection.map(b=><div key={b.id} className="saved">
         <button className="load" onClick={()=>{const {id,...design}=b;replace(design);close()}}>

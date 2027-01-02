@@ -3,29 +3,24 @@ import { createCase } from '../watch/case'
 import { createDial } from '../watch/dial'
 import { createBracelet } from '../watch/bracelet'
 import { dimensions, type Assembly } from '../watch/shared'
-import { CameraRig, type View } from './camera'
-import { StudioLight, defaultLight, type LightOptions } from './light'
+import { CameraRig } from './camera'
+import { StudioLight } from './light'
 import { disposeTree, metals } from './materials'
 import type { Config } from '../config'
+import { newSession, type Quality, type Session } from '../session'
 
-export const qualities=['Performance','Balanced','Ultra'] as const
-export type Quality=typeof qualities[number]
-export interface Session {
-  light: LightOptions
-  view: View
-  auto:boolean
-  explode:number
-  time:string
-  live:boolean
-  quality:Quality
-}
-export const newSession:Session={light:defaultLight,view:'Perspective',auto:false,explode:0,time:'10:10',live:true,quality:'Balanced'}
+export { qualities, newSession, type Quality, type Session } from '../session'
 
 const components = [
   { build:createCase, keys:['size','caseShape','crownPosition','crownGuards','insertColor','insertSecond','insertMaterial','insertScale','chapterRing','caseMetal','bezel','bezelMetal','crystal','magnifier','movement','branding','brand'] },
   { build:createBracelet, keys:['size','bracelet','taper','outerMetal','centerMetal','leather'] },
-  { build:createDial, keys:['size','movement','gmtOffset','openHeart','dial','finish','hands','handMetal','hourColor','minuteColor','secondColor','indices','indexMetal','handPigment','handGlow','indexPigment','indexGlow','lume','branding','brand','secondary','manualSecondary','ink','date','weekday','artwork','artScale','artRotation'] }
+  { build:createDial, keys:['size','movement','gmtOffset','openHeart','dial','finish','hands','secondHand','handMetal','hourColor','minuteColor','secondColor','indices','indexMetal','handPigment','handGlow','indexPigment','indexGlow','lume','branding','brand','secondary','manualSecondary','ink','date','weekday','artwork','artScale','artRotation'] }
 ] satisfies {build:typeof createCase, keys:(keyof Config)[]}[]
+
+export interface StudioEvents {
+  ready?:()=>void // once, after the first frame with a configured watch is drawn
+  lost?:()=>void // once, when the graphics context is lost or drawing fails
+}
 
 export class Studio {
   readonly renderer:T.WebGLRenderer
@@ -46,8 +41,12 @@ export class Studio {
   private drawUntil=0
   private quality:Quality='Balanced'
   private pixelRatio=1
-  constructor(canvas:HTMLCanvasElement,zoom:(n:number)=>void){
+  private events:StudioEvents
+  private ready=false
+  private stopped=false // the context was lost or the studio was disposed
+  constructor(canvas:HTMLCanvasElement,zoom:(n:number)=>void,events:StudioEvents={}){
     this.canvas=canvas
+    this.events=events
     const renderer=this.renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
     renderer.toneMapping=T.ACESFilmicToneMapping
     renderer.shadowMap.enabled=true
@@ -57,7 +56,28 @@ export class Studio {
     this.resize=new ResizeObserver(()=>this.setSize())
     this.resize.observe(canvas)
     this.setSize()
-    renderer.setAnimationLoop(this.render)
+    canvas.addEventListener('webglcontextlost',this.lose)
+    renderer.setAnimationLoop(()=>{
+      try{this.render()}catch(error){
+        console.error(error)
+        this.fail()
+      }
+    })
+  }
+  // A stopped studio never draws again. The app replaces it on a new canvas.
+  private stop(){
+    this.stopped=true
+    this.canvas.removeEventListener('webglcontextlost',this.lose)
+    this.renderer.setAnimationLoop(null)
+    this.resize.disconnect()
+  }
+  private lose=(e:Event)=>{
+    e.preventDefault()
+    this.fail()
+  }
+  private fail(){
+    this.stop()
+    this.events.lost?.()
   }
   private setSize(){
     this.rig.resize()
@@ -67,6 +87,7 @@ export class Studio {
     this.invalid=true
   }
   configure(config:Config){
+    if(this.stopped)return
     const prev=this.lastConfig
     components.forEach(({build,keys},i)=>{
       if(prev && keys.every(k=>prev[k]===config[k]))return
@@ -86,6 +107,7 @@ export class Studio {
     this.invalid=true
   }
   settings(s:Session){
+    if(this.stopped)return
     if(s.quality!==this.quality){
       this.quality=s.quality
       this.setSize()
@@ -101,6 +123,7 @@ export class Studio {
     this.session=s
   }
   private render=()=>{
+    if(this.stopped)return
     const now=performance.now()
     const dt=Math.min(.12,(now-this.lastFrame)*.001)
     this.lastFrame=now
@@ -129,8 +152,15 @@ export class Studio {
     this.invalid=false
     this.previousTime=seconds
     this.renderer.render(this.scene,this.rig.camera)
+    if(!this.ready&&this.lastConfig&&!this.contextLost()){
+      this.ready=true
+      this.events.ready?.()
+    }
   }
+  // The browser reports a loss some time after drawing stops working.
+  private contextLost(){return this.stopped||this.renderer.getContext().isContextLost()}
   async snapshot(background:string,side=3200){
+    if(this.contextLost())throw new Error('The graphics context is not available')
     const {canvas,renderer}=this
     const scale=side/Math.max(canvas.clientWidth,canvas.clientHeight)
     const out=document.createElement('canvas')
@@ -141,19 +171,21 @@ export class Studio {
       out.height=canvas.height
       this.invalid=true
       this.render()
+      if(this.contextLost())throw new Error('The graphics context is not available')
       ctx.fillStyle=background
       ctx.fillRect(0,0,out.width,out.height)
       ctx.drawImage(canvas,0,0)
     } finally{
-      renderer.setPixelRatio(this.pixelRatio)
-      this.invalid=true
-      this.render()
+      if(!this.stopped&&!this.contextLost()){
+        renderer.setPixelRatio(this.pixelRatio)
+        this.invalid=true
+        this.render()
+      }
     }
     return new Promise<Blob>((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(new Error('Image encoding failed')),'image/png'))
   }
   dispose(){
-    this.renderer.setAnimationLoop(null)
-    this.resize.disconnect()
+    this.stop()
     this.rig.dispose()
     this.lights.dispose()
     disposeTree(this.scene)

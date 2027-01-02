@@ -1,10 +1,9 @@
-# NH38 audit fixes
+# Launch readiness, first batch
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |---|---|---|---|---|---|---|---|---|
-| T-17 | Shared balance axis and fixed movement size per docs/specs/nh38-audit-fixes.md | - | 3 | no | Claude Opus 5.6 high | src/watch/movement.ts, src/watch/openHeart.ts, src/watch/movementLayout.ts, tests/movement.test.ts | part17 | criteria 1, 2 |
-| T-18 | Smooth bevels and tight seats per docs/specs/nh38-audit-fixes.md | T-17 | 2 | no | Claude Opus 5.6 medium | src/watch/movement.ts, tests/movement.test.ts | part18 | criteria 3, 4 |
-| T-19 | Bezel shadow and side light per docs/specs/nh38-audit-fixes.md | - | 3 | no | Claude Opus 5.6 high | src/scene/light.ts, src/watch/links.ts | part19 | criterion 5 |
-| T-20 | Lighting and mobile audit captures per docs/specs/nh38-audit-fixes.md | - | 2 | no | Claude Opus 5.6 medium | tests/nh38-audit.mjs | part20 | criterion 6 |
-| T-22 | Round wrist loop and curved case per docs/specs/nh38-audit-fixes.md | T-19 | 2 | no | Lead | src/watch/bracelet.ts, src/watch/case.ts, src/watch/links.ts, src/watch/shared.ts, src/scene/camera.ts, tests/bracelet.test.ts | part22 | criteria 8 and 9 |
-| T-21 | Integration and rescoring per docs/specs/nh38-audit-fixes.md | T-17, T-18, T-19, T-20, T-22 | 2 | no | Lead | docs/screenshots/, PROGRESS.md, HANDOFF.md | part21 | criterion 7 |
+| T-23 | Share link and draft modules per docs/specs/launch-ready.md | - | 2 | no | Claude Opus 5.6 medium | src/share.ts, src/draft.ts, src/ui/ShareDialog.tsx, tests/share.test.ts | part23 | criteria 1, 2 module contracts |
+| T-24 | Session split and context events per docs/specs/launch-ready.md | - | 2 | no | Claude Opus 5.6 medium | src/session.ts, src/scene/, tests/session.test.ts | part24 | criteria 3, 5 module contracts |
+| T-25 | Page shell, metadata and preview image per docs/specs/launch-ready.md | - | 2 | no | Claude Opus 5.6 medium | index.html, vite.config.ts, public/, scripts/preview-image.mjs | part25 | criteria 3, 4 |
+| T-26 | Recovery screen and launch suite per docs/specs/launch-ready.md | - | 2 | no | Claude Opus 5.6 medium | src/ui/Recovery.tsx, src/main.tsx, tests/launch.mjs | part26 | criterion 5 and the suite |
+| T-27 | Integration per docs/specs/launch-ready.md | T-23, T-24, T-25, T-26 | 2 | no | Lead | src/App.tsx, src/style.css, src/ui/Dialogs.tsx, README.md, PROGRESS.md, HANDOFF.md, CLAUDE.md, docs/ | part27 | criterion 6 |

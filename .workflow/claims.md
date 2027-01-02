@@ -1,7 +1,6 @@
-T-17 | src/watch/movement.ts, src/watch/openHeart.ts, src/watch/movementLayout.ts, tests/movement.test.ts
-T-18 | src/watch/movement.ts, tests/movement.test.ts
-T-19 | src/scene/light.ts, src/watch/links.ts
-T-20 | tests/nh38-audit.mjs
-T-22 | src/watch/bracelet.ts, src/watch/case.ts, src/watch/links.ts, src/watch/shared.ts, src/scene/camera.ts, tests/bracelet.test.ts
-T-21 | docs/screenshots/, PROGRESS.md, HANDOFF.md
+T-23 | src/share.ts, src/draft.ts, src/ui/ShareDialog.tsx, tests/share.test.ts
+T-24 | src/session.ts, src/scene/, tests/session.test.ts
+T-25 | index.html, vite.config.ts, public/, scripts/preview-image.mjs
+T-26 | src/ui/Recovery.tsx, src/main.tsx, tests/launch.mjs
+T-27 | src/App.tsx, src/style.css, src/ui/Dialogs.tsx, README.md, PROGRESS.md, HANDOFF.md, CLAUDE.md, docs/
 ALWAYS | .workflow/HANDOFF.md, project-log/

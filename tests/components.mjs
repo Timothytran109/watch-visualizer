@@ -70,6 +70,8 @@ try{
     await click(hand)
     await capture('hands-'+hand)
   }
+  await click('Rocket')
+  await capture('seconds-Rocket')
   await toggle('Custom hour color')
   await toggle('Custom minute color')
   await openSection('Bracelet')
@@ -86,7 +88,7 @@ try{
   await page.getByRole('dialog').getByRole('button',{name:/^Component study/}).click()
   await click('Build summary')
   const {config}=JSON.parse((await download('Export JSON')).toString())
-  for(const [key,value] of Object.entries({movement:'NH38',insertColor:'#1254a0',insertSecond:'#ae1822',insertScale:'GMT',insertMaterial:'Sapphire',caseShape:'Diver',crownPosition:4,crownGuards:true,finish:'Waffle',hands:'Cathedral',bracelet:'Beads of rice',taper:6}))assert.equal(config[key],value,key)
+  for(const [key,value] of Object.entries({movement:'NH38',insertColor:'#1254a0',insertSecond:'#ae1822',insertScale:'GMT',insertMaterial:'Sapphire',caseShape:'Diver',crownPosition:4,crownGuards:true,finish:'Waffle',hands:'Cathedral',secondHand:'Rocket',bracelet:'Beads of rice',taper:6}))assert.equal(config[key],value,key)
   for(const k of ['hourColor','minuteColor'])assert.match(config[k],/^#[a-f0-9]{6}$/i)
   await click('Close')
   const png=await download('Export PNG')

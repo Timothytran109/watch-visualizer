@@ -75,6 +75,13 @@ test('version 1 accepts omitted style fields and rejects malformed overrides',()
   }
 })
 
+test('Seconds hand style is optional and survives a round trip',()=>{
+  assert.equal(readBuild(starter).config.secondHand,undefined)
+  for(const secondHand of [null,'Comet',1,false])assert.throws(()=>readBuild({...starter,config:{...initial,secondHand}}),/seconds hand/)
+  const build={...starter,config:{...initial,secondHand:'Rocket' as const}}
+  assert.deepEqual(parseFile(toFile(build)),build)
+})
+
 test('GMT turns clockwise once per day relative to the displayed time',()=>{
   assert.equal(gmtAngle(21600),-Math.PI/2)
   assert.equal(gmtAngle(36000,2),-Math.PI)

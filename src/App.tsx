@@ -1,11 +1,13 @@
 import { loadArtwork } from './artwork'
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, Grid2X2, Redo2, Undo2, ChevronDown, Check, Sun, Moon, Camera, Maximize, Minimize, Box, Rotate3D, Layers, Minus, Plus, Clock3, Scan, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
+import { Bookmark, Share2, Grid2X2, Redo2, Undo2, ChevronDown, Check, Sun, Moon, Camera, Maximize, Minimize, Box, Rotate3D, Layers, Minus, Plus, Clock3, Scan, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
 import { presets, randomDesign, type Config } from './config'
 import { starter, key, loadCollection, type Saved, type Build, download, blankParts } from './builds'
-import { Studio, newSession, qualities, type Session } from './scene/studio'
-import { backdrop, environments, type Environment, type LightOptions } from './scene/light'
-import { views, type View } from './scene/camera'
+import { draftKey, loadDraft, saveDraft } from './draft'
+import { decodeShare, shareCode } from './share'
+import type { Studio } from './scene/studio'
+import type { Framing } from './scene/camera'
+import { newSession, qualities, backdrop, environments, views, type Session, type Environment, type LightOptions, type View } from './session'
 import { Inspector } from './ui/Inspector'
 import { Tool, Choice, Color, Slider, Swatch, Toggle } from './ui/controls'
 import { Dialogs, type Dialog } from './ui/Dialogs'
@@ -20,9 +22,23 @@ function LocalTime(){
   return <div className="label">Local time <time>{now.toLocaleTimeString()}</time></div>
 }
 
+// A second graphics loss this soon after the first points to a device problem, so stop restarting.
+const lossWindow=30000
+interface Problem {text:string,retry:()=>void}
+interface History {
+  past:Build[]
+  current:Build
+  future:Build[]
+  draft:Build|null // what autosave keeps. An opened link joins it only when edited.
+  design:number // changes with every step except a setting change
+}
+
 export function App(){
-  const [history,setHistory]=useState({past:[] as Build[],current:starter,future:[] as Build[]})
-  const {current:build,past,future}=history
+  const [history,setHistory]=useState<History>(()=>{
+    const draft=loadDraft()
+    return {past:[],current:draft??starter,future:[],draft,design:0}
+  })
+  const {current:build,past,future,draft}=history
   const c=build.config
   const [session,setSession]=useState<Session>(newSession)
   const [zoom,setZoom]=useState(1)
@@ -31,11 +47,23 @@ export function App(){
   const [menu,setMenu]=useState<Menu|null>(null)
   const [dialog,setDialog]=useState<Dialog|null>(null)
   const [collection,setCollection]=useState<Saved[]>([])
-  const [error,setError]=useState('')
+  const [problem,setProblem]=useState<Problem|null>(null)
   const [notice,setNotice]=useState('')
   const [blocked,setBlocked]=useState(false)
   const canvas=useRef<HTMLCanvasElement>(null)
   const studio=useRef<Studio|null>(null)
+  // Each attempt gets a new canvas, because a lost context cannot be reused.
+  const [attempt,setAttempt]=useState(0)
+  const [started,setStarted]=useState(0)
+  const [ready,setReady]=useState(false)
+  const lastLoss=useRef(-Infinity)
+  const camera=useRef<Framing|null>(null)
+  const latest=useRef({session,build,draft,dialog})
+  latest.current={session,build,draft,dialog}
+  // Designs opened from links, with their codes.
+  const shares=useRef(new WeakMap<Build,string>())
+  const saved=useRef(draft)
+  const warned=useRef(false)
   const beforeNight=useRef<Environment>('Studio')
   const {light,view,auto,explode,quality,live}=session
   const night=light.environment==='Darkness'
@@ -49,10 +77,24 @@ export function App(){
   }
   const toggleNight=()=>changeEnv(night?beforeNight.current:'Darkness')
   const open=(m:Menu)=>setMenu(m===menu?null:m)
-  const replace=(current:Build)=>setHistory(h=>({past:[...h.past.slice(-49),h.current],current,future:[]}))
-  const patch=(v:Partial<Config>)=>replace({...build,config:{...c,...v}})
-  const undo=()=>setHistory(h=>!h.past.length?h:{past:h.past.slice(0,-1),current:h.past.at(-1)!,future:[h.current,...h.future]})
-  const redo=()=>setHistory(h=>!h.future.length?h:{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)})
+  const edit=(h:History,current:Build):History=>({...h,past:[...h.past.slice(-49),h.current],current,future:[],draft:current})
+  const replace=(current:Build)=>setHistory(h=>({...edit(h,current),design:h.design+1}))
+  // A dial image can arrive late, so this changes the design on screen and not the one at the click.
+  const patch=(v:Partial<Config>)=>setHistory(h=>(Object.keys(v) as (keyof Config)[]).every(k=>h.current.config[k]===v[k])?h:
+    edit(h,{...h.current,config:{...h.current.config,...v}}))
+  const undo=()=>setHistory(h=>{
+    const current=h.past.at(-1)
+    if(!current)return h
+    const draft=shares.current.has(current)&&h.draft!==h.current?h.draft:current
+    return {past:h.past.slice(0,-1),current,future:[h.current,...h.future],draft,design:h.design+1}
+  })
+  const redo=()=>setHistory(h=>{
+    const [current,...future]=h.future
+    if(!current)return h
+    // The untouched default is not earlier work, so an opened link may replace it.
+    const draft=shares.current.has(current)&&h.draft!==starter?h.draft:current
+    return {past:[...h.past,h.current],current,future,draft,design:h.design+1}
+  })
   const store=(items:Saved[])=>{
     if(blocked)return false
     try{localStorage.setItem(key,JSON.stringify(items));setCollection(items);setNotice('Collection updated');return true}
@@ -68,6 +110,12 @@ export function App(){
     else if(!full)document.documentElement.requestFullscreen?.().catch(()=>{})
     setFull(!full)
   }
+  function autosave(){
+    const {draft,dialog}=latest.current
+    if(!draft||draft===saved.current)return
+    if(saveDraft(draft))saved.current=draft
+    else if(!warned.current&&!dialog){warned.current=true;setNotice('Autosave is off. Use Export JSON to keep a copy.')}
+  }
   async function photo(){
     try{
       if(!studio.current)return
@@ -78,10 +126,92 @@ export function App(){
   }
   useEffect(()=>{
     try{setCollection(loadCollection())}catch{setBlocked(true);setNotice('Local storage unavailable. Use JSON export.')}
-    try{
-      studio.current=new Studio(canvas.current!,value=>{setZoom(value);setSession(s=>s.auto?{...s,auto:false}:s)})
-    }catch{setError('WebGL 2 is unavailable. Enable hardware acceleration or use a WebGL 2 browser.')}
-    return ()=>studio.current?.dispose()
+  },[])
+  useEffect(()=>{
+    let active=true
+    const restart=()=>setAttempt(n=>n+1)
+    const stop=(problem:Problem)=>{setMenu(null);setProblem(problem)}
+    setReady(false)
+    setProblem(null)
+    import('./scene/studio').then(({Studio})=>{
+      if(!active)return
+      try{
+        // The opening camera move reports zoom too. Only input from the visitor stops auto rotate.
+        let opening=true
+        const next=new Studio(canvas.current!,value=>{setZoom(value);if(!opening)setSession(s=>s.auto?{...s,auto:false}:s)},{
+          ready:()=>{if(active)setReady(true)},
+          lost:()=>{
+            if(!active)return
+            const now=performance.now(),again=now-lastLoss.current<lossWindow
+            lastLoss.current=now
+            if(again)stop({text:'The 3D view stopped. Close other heavy tabs, then try again. Your design is safe.',retry:restart})
+            else restart()
+          }
+        })
+        studio.current=next
+        // Apply the time before the first frame, or the hands would show midnight.
+        next.settings(latest.current.session)
+        if(camera.current)next.rig.restore(camera.current)
+        else next.rig.go(latest.current.session.view)
+        opening=false
+        setStarted(n=>n+1)
+      }catch{stop({text:'WebGL 2 is unavailable. Enable hardware acceleration or use a WebGL 2 browser.',retry:restart})}
+    },()=>{
+      // Browsers can remember a failed module, so only a reload fetches it again.
+      if(active)stop({text:'The 3D view could not load. Check your connection, then try again.',retry:()=>{
+        const code=shares.current.get(latest.current.build)
+        if(code)window.history.replaceState(window.history.state,'','#d='+code)
+        location.reload()
+      }})
+    })
+    return ()=>{
+      active=false
+      if(studio.current)camera.current=studio.current.rig.current()
+      studio.current?.dispose()
+      studio.current=null
+    }
+  },[attempt])
+  useEffect(()=>{
+    const id=setTimeout(autosave,400)
+    return ()=>clearTimeout(id)
+  },[draft,dialog])
+  useEffect(()=>{
+    // Another tab saved a newer design. Keep it until the next edit here.
+    const changed=(e:StorageEvent)=>{
+      if(e.key!==draftKey&&e.key!==null||latest.current.draft!==saved.current)return
+      saved.current=null
+      setHistory(h=>({...h,draft:null}))
+    }
+    const hide=()=>{if(document.hidden)autosave()}
+    addEventListener('pagehide',autosave)
+    document.addEventListener('visibilitychange',hide)
+    addEventListener('storage',changed)
+    return ()=>{
+      removeEventListener('pagehide',autosave)
+      document.removeEventListener('visibilitychange',hide)
+      removeEventListener('storage',changed)
+    }
+  },[])
+  useEffect(()=>{
+    let last=0
+    const visit=async()=>{
+      const turn=++last,code=shareCode(location.hash)
+      if(code===null)return
+      window.history.replaceState(window.history.state,'',location.pathname+location.search)
+      try{
+        const shared=await decodeShare(code)
+        if(turn!==last)return
+        const own=loadDraft()
+        shares.current.set(shared,code)
+        setHistory(h=>({...edit(h,shared),draft:h.draft??(own?null:shared),design:h.design+1}))
+        setDialog(null)
+        setNotice('Shared design opened. Undo returns to yours.')
+      }catch{if(turn===last){setDialog(null);setNotice('This share link is not valid.')}}
+    }
+    void visit()
+    const change=()=>void visit()
+    addEventListener('hashchange',change)
+    return ()=>{last=-1;removeEventListener('hashchange',change)}
   },[])
   useEffect(()=>{
     if(!c.artwork){studio.current?.configure(c);return}
@@ -93,10 +223,10 @@ export function App(){
         studio.current?.configure({...c,artwork:undefined})
         setNotice('Could not load dial image.')
       }
-    })
+    }).catch(error=>setHistory(()=>{throw error})) // The recovery screen shows errors thrown while React updates.
     return ()=>{active=false}
-  },[c])
-  useEffect(()=>{studio.current?.settings(session)},[session])
+  },[c,started])
+  useEffect(()=>{studio.current?.settings(session)},[session,started])
   useEffect(()=>{if(notice){const id=setTimeout(()=>setNotice(''),2800);return ()=>clearTimeout(id)}},[notice])
   useEffect(()=>{
     const sync=()=>setFull(!!document.fullscreenElement)
@@ -113,19 +243,21 @@ export function App(){
   },[dialog,menu])
   return <main className={(full?'full ':'')+(collapse?'collapsed':'')}>
     <header>
-      <div className="brand"><img alt="" src="/vellune.svg"/>VELLUNE</div><div className="subtitle">Watch Studio</div>
+      <div className="brand"><img alt="" src={import.meta.env.BASE_URL+'vellune.svg'}/>VELLUNE</div><div className="subtitle">Watch Studio</div>
       <div className="headTools">
         <Tool label="Undo" disabled={!past.length} action={undo}><Undo2/></Tool>
         <Tool label="Redo" disabled={!future.length} action={redo}><Redo2/></Tool>
         <i className="divider"/>
+        <Tool label="Share" action={()=>setDialog('Share design')}><Share2/></Tool>
         <button className="library" aria-label="My builds" onClick={()=>setDialog('My builds')}><Grid2X2/><span>My builds</span></button>
         <button className="primary save" onClick={()=>setDialog('Save build')}><Bookmark/>Save<span> build</span></button>
       </div>
     </header>
     <div className="workspace">
       <div className={'stage'+(dark?' dark':'')+(light.background?' custom':'')} style={{backgroundColor:bg}}>
-        <canvas ref={canvas} aria-label="3D watch. Drag to orbit and scroll or pinch to zoom."/>
-        {error&&<p className="problem">{error}</p>}
+        <canvas key={attempt} ref={canvas} aria-label="3D watch. Drag to orbit and scroll or pinch to zoom."/>
+        {problem?<div className="problem" role="alert"><p>{problem.text}</p><button className="outline" onClick={problem.retry}>Try again</button></div>
+          :!ready&&<div className="stageLoading" role="status">Preparing your watch</div>}
         <div className={'titleBlock'+(view==='Macro'||view==='Bracelet'||zoom>1.25?' near':'')}>
           <button className="buildName anchor" aria-label="Choose preset" onClick={()=>open('presets')}><span>{build.name}</span><ChevronDown size={18}/></button>
           <div className="metadata">{c.size} mm <i/>{c.movement==='Manual'?'Hand-wound':c.movement+' Automatic'}</div>
@@ -146,7 +278,7 @@ export function App(){
           <Tool label="Exploded view" className="anchor" active={explode>0} action={()=>{open('explosion');if(!explode&&menu!=='explosion'){go('Side');setMenu('explosion');update({explode:1})}}}><Layers/></Tool>
           <Tool label="Display time" className="anchor" active={live} action={()=>open('time')}><Clock3/></Tool>
           <i className="divider"/>
-          <Tool label="Export PNG" action={photo}><Camera/></Tool>
+          <Tool label="Export PNG" disabled={!ready||!!problem} action={photo}><Camera/></Tool>
           <Tool label={full?'Exit fullscreen':'Fullscreen'} action={fullscreen}>{full?<Minimize/>:<Maximize/>}</Tool>
         </div>
         {menu&&<div className={'popover '+menu}>
@@ -179,7 +311,7 @@ export function App(){
           </>}
         </div>}
       </div>
-      <Inspector c={c} patch={patch} shuffle={()=>replace({...build,config:randomDesign(c),name:'Custom design'})} reset={()=>setDialog('Reset design')} details={()=>setDialog('Build summary')} night={night} toggleNight={toggleNight}/>
+      <Inspector design={history.design} c={c} patch={patch} shuffle={()=>replace({...build,config:randomDesign(c),name:'Custom design'})} reset={()=>setDialog('Reset design')} details={()=>setDialog('Build summary')} night={night} toggleNight={toggleNight}/>
     </div>
     {dialog&&<Dialogs key={dialog} open={setDialog} dialog={dialog} build={build} replace={replace} collection={collection} store={store} reset={()=>{replace(starter);go('Perspective');setSession(newSession)}}/>}
     {notice&&!dialog&&<div className="notice" role="status">{notice}</div>}

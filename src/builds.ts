@@ -1,5 +1,5 @@
 import { isArtwork } from './artwork.ts'
-import { initial, insertMaterials, insertScales, crownPositions, chapterRings, caseShapes, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
+import { initial, insertMaterials, insertScales, crownPositions, chapterRings, caseShapes, secondHands, weekdays, movements, sizes, cases, bezels, metals, pigments, markers, hands, finishes, crystals, straps, presets, type Config } from './config.ts'
 
 export type Part={name:string,price:string,url:string}
 export interface Build {
@@ -51,7 +51,7 @@ export function readBuild(value:unknown):Build {
     if(!valid(k,setting))throw Error('Invalid setting: '+k)
     Object.assign(config,{[k]:setting})
   }
-  const {caseShape,gmtOffset,manualSecondary}=value.config
+  const {caseShape,secondHand,gmtOffset,manualSecondary}=value.config
   if(manualSecondary!==undefined){
     if(typeof manualSecondary!=='string'||manualSecondary.length>24)throw Error('Invalid manual dial text.')
     config.manualSecondary=manualSecondary
@@ -66,6 +66,11 @@ export function readBuild(value:unknown):Build {
     const shape=caseShapes.find(item=>item===caseShape)
     if(!shape)throw Error('Invalid case shape.')
     config.caseShape=shape
+  }
+  if(secondHand!==undefined){
+    const style=secondHands.find(item=>item===secondHand)
+    if(!style)throw Error('Invalid seconds hand.')
+    config.secondHand=style
   }
   if(gmtOffset!==undefined){
     if(typeof gmtOffset!=='number'||!Number.isInteger(gmtOffset)||gmtOffset< -12||gmtOffset>14)throw Error('Invalid GMT offset.')
