@@ -1,0 +1,14 @@
+{
+  "name": "Vellune Watch Studio",
+  "short_name": "Vellune",
+  "description": "A free 3D watch design studio in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "minimal-ui",
+  "background_color": "#f9f9f7",
+  "theme_color": "#f9f9f7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
