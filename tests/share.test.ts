@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { deflateRawSync, inflateRawSync } from 'node:zlib'
 import { blankParts, starter, type Build } from '../src/builds.ts'
 import { initial, presets, type Config } from '../src/config.ts'
@@ -38,7 +39,8 @@ test('every optional setting survives and the build is not changed',async()=>{
 })
 
 test('private fields and the dial image are not in the payload',async()=>{
-  const raw=inflateRawSync(Buffer.from(await encodeShare(full),'base64url')).toString()
+  const config={...every,price:'123.45',url:'https://example.com/private-case',nh38DialDiameterMm:28.5}
+  const raw=inflateRawSync(Buffer.from(await encodeShare({...full,config}),'base64url')).toString()
   const data=JSON.parse(raw)
   assert.deepEqual(Object.keys(data).sort(),['config','name','v'])
   assert.deepEqual(data.config,shared)
@@ -71,7 +73,12 @@ test('reject damaged and truncated codes',async()=>{
 })
 
 test('reject codes over the limit and output over the cap',async()=>{
-  await rejects('A'.repeat(shareLimit+1))
+  // This code is valid apart from its length, so only the length check can reject it.
+  const noise=Array.from({length:120},(_,i)=>createHash('sha256').update(String(i)).digest('hex')).join('')
+  const long=payload({noise})
+  assert.ok(long.length>shareLimit&&inflateRawSync(Buffer.from(long,'base64url')).length<16384)
+  await rejects(long)
+  assert.equal((await decodeShare(payload({noise:noise.slice(0,1000)}))).name,'Test')
   const padded=(length:number)=>pack(JSON.stringify({v:1,name:'Test',config:initial}).padEnd(length))
   assert.equal((await decodeShare(padded(16384))).name,'Test')
   await rejects(padded(16385))
@@ -90,7 +97,8 @@ test('reject wrong versions, shapes and settings',async()=>{
 
 test('share addresses use only the hash',()=>{
   assert.equal(shareCode('#d=abc_-1'),'abc_-1')
-  for(const hash of ['','#','#d','#d=','#x=abc','d=abc','?d=abc','#D=abc'])assert.equal(shareCode(hash),null)
+  assert.equal(shareCode('#d='),'')
+  for(const hash of ['','#','#d','#x=abc','d=abc','?d=abc','#D=abc'])assert.equal(shareCode(hash),null)
   for(const base of ['https://example.com/app/','https://example.com/app/?a=1&b=2','https://example.com/app/?a=1#d=old','https://example.com/app/#'])
     assert.equal(shareUrl('abc_-1',base),'https://example.com/app/#d=abc_-1')
   assert.equal(shareCode(new URL(shareUrl('abc_-1','http://127.0.0.1:5173/')).hash),'abc_-1')

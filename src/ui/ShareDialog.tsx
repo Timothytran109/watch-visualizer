@@ -13,11 +13,11 @@ export function ShareDialog({build}:{build:Build}){
     let current=true
     setUrl('')
     setCopied(false)
-    setStatus('')
+    setStatus('Making the link')
     setError('')
     encodeShare(build).then(
-      code=>{if(current)setUrl(shareUrl(code,location.href))},
-      ()=>{if(current)setError('This browser cannot make a share link. Use Export JSON in Build summary instead.')}
+      code=>{if(current){setUrl(shareUrl(code,location.href));setStatus('The link is ready to copy.')}},
+      ()=>{if(!current)return;setStatus('');setError('This browser cannot make a share link. Use Export JSON in Build summary instead.')}
     )
     return ()=>{current=false}
   },[build])

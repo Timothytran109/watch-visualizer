@@ -28,16 +28,15 @@
 @media(prefers-reduced-motion:reduce){#splash i:after{animation:none}}
 </style>
 <script>
-// Ends the splash animation when the app cannot start. React removes the splash on its first render.
-function splashFailed(){
+// Explains a start that failed or is slow. React removes the splash on its first render.
+function splashFailed(slow){
   var splash=document.getElementById('splash')
   if(!splash)return
-  splash.querySelector('p').textContent='The watch studio did not load. Check your connection and try again.'
-  splash.querySelector('i').hidden=true
+  splash.querySelector('p').textContent=slow?'This is taking longer than usual. You can wait or reload.':'The watch studio did not load. Check your connection and try again.'
+  splash.querySelector('i').hidden=!slow
   splash.querySelector('button').hidden=false
 }
-addEventListener('error',function(e){if(e.target.tagName==='SCRIPT')splashFailed()},true)
-setTimeout(splashFailed,30000)
+addEventListener('error',function(e){if(e.target.tagName==='SCRIPT')splashFailed(false)},true)
 </script>
 </head>
 <body style="margin:0"><div id="root"><div id="splash">
@@ -47,5 +46,5 @@ setTimeout(splashFailed,30000)
 <i aria-hidden="true"></i>
 <button type="button" onclick="location.reload()" hidden>Reload</button>
 <noscript><style>#splash p[role],#splash i{display:none}</style><p>Vellune needs JavaScript. Turn it on in your browser, then reload this page.</p></noscript>
-</div></div><script type="module" src="/src/main.tsx"></script></body>
+</div></div><script>setTimeout(splashFailed,30000,true)</script><script type="module" src="/src/main.tsx"></script></body>
 </html>

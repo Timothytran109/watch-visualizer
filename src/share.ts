@@ -6,7 +6,9 @@ const jsonLimit=16384
 const badLink='This share link is damaged or not supported. Ask for a new link.'
 
 export async function encodeShare(build:Build):Promise<string>{
-  const {artwork,artScale,artRotation,...config}=build.config
+  const {artwork,artScale,artRotation,...settings}=build.config
+  // The validator keeps known settings only, so nothing else can reach a public link.
+  const {config}=readBuild({name:build.name,config:settings,parts:blankParts()})
   const json=JSON.stringify({v:1,name:build.name,config})
   const packed=new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))
   const bytes=new Uint8Array(await new Response(packed).arrayBuffer())
@@ -51,7 +53,7 @@ export async function decodeShare(code:string):Promise<Build>{
 }
 
 export function shareCode(hash:string):string|null{
-  return hash.startsWith('#d=')&&hash.length>3?hash.slice(3):null
+  return hash.startsWith('#d=')?hash.slice(3):null
 }
 
 export function shareUrl(code:string,base:string):string{

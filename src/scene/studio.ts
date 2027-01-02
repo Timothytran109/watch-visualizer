@@ -168,9 +168,11 @@ export class Studio {
       ctx.fillRect(0,0,out.width,out.height)
       ctx.drawImage(canvas,0,0)
     } finally{
-      renderer.setPixelRatio(this.pixelRatio)
-      this.invalid=true
-      this.render()
+      if(!this.stopped&&!this.contextLost()){
+        renderer.setPixelRatio(this.pixelRatio)
+        this.invalid=true
+        this.render()
+      }
     }
     return new Promise<Blob>((resolve,reject)=>out.toBlob(b=>b?resolve(b):reject(new Error('Image encoding failed')),'image/png'))
   }

@@ -3,21 +3,18 @@ import react from '@vitejs/plugin-react'
 
 function siteUrl(value:string){
   const url=URL.canParse(value)?new URL(value):null
-  if(!url||!/^https?:\/\//i.test(value)||url.username||url.password||url.search||url.hash)
+  if(!url||!/^https?:\/\//i.test(value)||url.username||url.password||/[?#]/.test(value))
     throw new Error('SITE_URL must be a full http or https address with no login, query or hash, for example https://example.com/studio')
   return url.href.replace(/\/*$/,'/')
 }
 
 // Link previews need absolute URLs, and the domain is known only at build time.
-function linkPreview():Plugin{
-  let site=''
+function linkPreview(site:string):Plugin{
   return {
     name:'vellune-link-preview',
     apply:'build',
     configResolved(config){
-      const value=process.env.SITE_URL?.trim()
-      if(value)site=siteUrl(value)
-      else config.logger.info('SITE_URL is not set. The build omits the canonical URL and the link preview image.')
+      if(!site)config.logger.info('SITE_URL is not set. The build omits the canonical URL and the link preview image.')
     },
     transformIndexHtml(){
       if(!site)return
@@ -44,9 +41,15 @@ function splashFirst():Plugin{
     transformIndexHtml:{order:'post',handler(html){
       const styles:string[]=[]
       const rest=html.replace(/\s*<link rel="stylesheet"[^>]*>/g,tag=>{styles.push(tag.trim());return ''})
-      return rest.replace('</body>',()=>styles.join('')+'</body>')
+      const end=rest.lastIndexOf('</body>')
+      return end<0?html:rest.slice(0,end)+styles.join('')+rest.slice(end)
     }}
   }
 }
 
-export default defineConfig({plugins:[react(),linkPreview(),splashFirst()]})
+export default defineConfig(({command})=>{
+  const value=command==='build'&&process.env.SITE_URL?.trim()
+  const site=value?siteUrl(value):''
+  // A site below the domain root also needs its path in every asset address.
+  return {base:site?new URL(site).pathname:'/',plugins:[react(),linkPreview(site),splashFirst()]}
+})
