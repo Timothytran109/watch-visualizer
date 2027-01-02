@@ -91,7 +91,9 @@ export function App(){
   const redo=()=>setHistory(h=>{
     const [current,...future]=h.future
     if(!current)return h
-    return {past:[...h.past,h.current],current,future,draft:shares.current.has(current)?h.draft:current,design:h.design+1}
+    // The untouched default is not earlier work, so an opened link may replace it.
+    const draft=shares.current.has(current)&&h.draft!==starter?h.draft:current
+    return {past:[...h.past,h.current],current,future,draft,design:h.design+1}
   })
   const store=(items:Saved[])=>{
     if(blocked)return false

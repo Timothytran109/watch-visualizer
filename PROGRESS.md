@@ -198,7 +198,7 @@ The times are single runs on an uncompressed local server with a 1.6 Mbit/s conn
 - At 200 percent text size the phone header runs off the right edge.
 - With several tabs open, the last edit wins. A crash can lose the edit that caused it.
 - If a browser refuses to delete the autosaved design, **Start fresh** opens it again.
-- With no earlier design, Undo and then Redo on an opened link keeps the default design after a refresh.
+- Leaving the Dial section while an image is being prepared drops the image without a message. `main` does the same.
 - A refresh returns from an unedited link to the visitor's own design.
 - Physical phones, Safari, Firefox, screen readers and the system share sheet were not tested.
 - Hosting, domain, name check, privacy page and contact link need decisions from the user.

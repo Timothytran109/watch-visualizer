@@ -259,6 +259,13 @@ const scenarios = {
       assert(opened.parts.every(part => !part.price && !part.url))
       assert.equal(opened.nh38DialDiameterMm, undefined)
       await drawn(page)
+      await click(page, 'Undo')
+      await named(page, 'Champagne Classic')
+      await page.waitForTimeout(700)
+      await click(page, 'Redo')
+      await named(page, 'Shared emerald')
+      await page.reload()
+      await named(page, 'Shared emerald')
     })
   },
 
