@@ -1,6 +1,7 @@
 export const weekdays = ['MON','TUE','WED','THU','FRI','SAT','SUN'] as const
 export const movements = ['NH35','NH36','NH38','NH34','Manual'] as const
 export const chapterRings = ['Original','Black','Silver','Blue'] as const
+export const secondHands = ['Classic','Rocket'] as const
 export const caseShapes = ['Classic','Cushion','Octagonal','Diver','Vintage','Integrated'] as const
 export function hasDate(c:Config){
   return c.movement!=='NH38' && c.movement!=='Manual'
@@ -42,6 +43,7 @@ export interface Config {
   crownGuards?:boolean
   taper?:number
   chapterRing?:typeof chapterRings[number]
+  secondHand?:typeof secondHands[number]
   caseShape?:typeof caseShapes[number]
   gmtOffset?:number
   manualSecondary?:string

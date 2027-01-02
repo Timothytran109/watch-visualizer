@@ -169,6 +169,46 @@ function profiles(style:Exclude<Config['hands'],'Skeleton'>,L:number,isHour:bool
   }
 }
 
+// Meridiano Found Rocket. The supplier gives 13.5 mm from center to tip. The other
+// sizes are scaled from its product photo. The hand keeps this size on every dial.
+const rocket = { reach:13.5, tail:4.1 }
+export const rocketHull:[x:number,y:number][] = [
+  [2.02,0],[1.58,-.29],[1.11,-.46],[.64,-.58],[.16,-.63],[-.15,-1.01],[-.44,-.94],[-.76,-.78],
+  [-1.04,-.67],[-1.46,-.6],[-1.63,-.28],[-1.91,-.28],[-1.65,0],
+]
+export const rocketBody:[x:number,y:number][] = [
+  [1.60,0],[1.34,-.22],[.87,-.4],[.17,-.47],[-.11,-.68],[-.37,-.83],[-.62,-.69],
+  [-.72,-.37],[-1.09,-.33],[-1.3,-.19],[-1.37,0],
+]
+// Smooth the first points of a half outline, offset it, mirror it about the flight axis and lift it to y.
+export function rocketOutline(half:[number,number][],smooth:number,y:number,grow=0) {
+  const points = half.map(([a,b])=>new T.Vector2(a,b))
+  const lower = [...new T.SplineCurve(points.slice(0,smooth)).getPoints(smooth*5),...points.slice(smooth)]
+  const last = lower.length-1
+  const moved = lower.map((p,i)=>{
+    if(!i || i===last) return new T.Vector2(p.x+Math.sign(p.x)*grow,0)
+    const along = lower[i+1].clone().sub(lower[i-1]).normalize()
+    return new T.Vector2(p.x-along.y*grow,p.y+along.x*grow)
+  // An inward offset can carry points near the ends over the axis, where the halves would cross.
+  }).filter((p,i)=>!i || i===last || p.y<-.01)
+  const upper = moved.slice(1,-1).reverse().map(p=>new T.Vector2(p.x,-p.y))
+  return [...moved,...upper].map(p=>new T.Vector2(p.x,p.y+y))
+}
+
+function rocketSweep(parts:Parts,metal:T.Material,edge:T.Material,light:ReturnType<typeof lume>) {
+  const axis = rocket.reach-1.01
+  const frame = new T.Shape(rocketOutline(rocketHull,5,axis))
+  frame.holes.push(new T.Path(rocketOutline(rocketBody,rocketBody.length,axis)))
+  // The bevel cuts inward, so the outline keeps its measured size.
+  parts.add(new T.ExtrudeGeometry(frame,{depth:.05,bevelSize:.05,bevelOffset:-.05,bevelThickness:.045,bevelSegments:1,curveSegments:8}).translate(0,0,.045),metal)
+  // Dark floor behind the pigment reads as the wall of the recess.
+  parts.add(extrusion(new T.Shape(rocketOutline(rocketBody,rocketBody.length,axis,.03)),.02,0),edge,0,0,.02)
+  parts.add(extrusion(new T.Shape(rocketOutline(rocketBody,rocketBody.length,axis,-.06)),.04,0),light.material,0,0,.035)
+  const stem = mirrored(new T.Shape(),[[-rocket.tail,.05],[0,.09],[axis-.72,.09]])
+  parts.add(extrusion(stem,.06,.02),metal)
+  parts.add(new T.PlaneGeometry(5,3.2),light.spill,0,axis,.16)
+}
+
 function disk(radius:number,height:number) {
   return new T.CylinderGeometry(radius,radius,height,48).rotateX(Math.PI/2)
 }
@@ -225,20 +265,23 @@ export function createHands(c:Config,d:Dims,m:Materials) {
   const sweep = new Parts()
   const L = d.dialR*0.948
   const tail = -3.25*scale
-  const needle = new T.Shape()
-  needle.moveTo(-0.035,L)
-  needle.lineTo(-0.089,0)
-  needle.lineTo(-0.12,tail+0.39)
-  needle.lineTo(0.12,tail+0.39)
-  needle.lineTo(0.089,0)
-  needle.lineTo(0.035,L)
-  needle.closePath()
-  sweep.add(extrusion(needle,0.042,0.013),secondsMetal)
-  sweep.add(new T.TorusGeometry(0.47,0.092,10,48),secondsMetal,0,tail,0.036)
-  if (c.hands === 'Mercedes') {
-    sweep.add(disk(0.73,0.09),secondsMetal,0,L*0.75,0.035)
-    sweep.add(disk(0.56,0.03),light.material,0,L*0.75,0.09)
-    sweep.add(new T.PlaneGeometry(3,3),light.spill,0,L*0.75,0.12)
+  if (c.secondHand === 'Rocket') rocketSweep(sweep,secondsMetal,m.metal(c.handMetal,'dark'),light)
+  else {
+    const needle = new T.Shape()
+    needle.moveTo(-0.035,L)
+    needle.lineTo(-0.089,0)
+    needle.lineTo(-0.12,tail+0.39)
+    needle.lineTo(0.12,tail+0.39)
+    needle.lineTo(0.089,0)
+    needle.lineTo(0.035,L)
+    needle.closePath()
+    sweep.add(extrusion(needle,0.042,0.013),secondsMetal)
+    sweep.add(new T.TorusGeometry(0.47,0.092,10,48),secondsMetal,0,tail,0.036)
+    if (c.hands === 'Mercedes') {
+      sweep.add(disk(0.73,0.09),secondsMetal,0,L*0.75,0.035)
+      sweep.add(disk(0.56,0.03),light.material,0,L*0.75,0.09)
+      sweep.add(new T.PlaneGeometry(3,3),light.spill,0,L*0.75,0.12)
+    }
   }
   // Concentric turned shoulders, recessed pin and a rounded top jewel.
   sweep.add(disk(0.30,1.36),m.metal(c.handMetal,'satin'),0,0,-0.68)

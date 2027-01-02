@@ -162,3 +162,11 @@ All views were captured at 36, 40 and 41 mm, open and closed. The NH34, NH35, NH
 - Safari, Firefox and physical phones were not tested.
 
 The user approved the [fixes](docs/specs/nh38-audit-fixes.md) on 2026-12-31.
+
+## Rocket seconds hand
+
+The user asked for the [Meridiano Found Rocket](https://parts.meridiano.fr/en-my/products/hand-rocket-second-hand) on 2027-01-01. **Hands > Seconds hand style** adds it as an option. The supplier gives 13.5 mm from center to tip. Other sizes are estimates scaled from the product photo. The hand keeps 13.5 mm on every dial. The body uses the hand pigment and glow. The supplier list of compatible movements does not name the NH38.
+
+`secondHand` is an optional setting in version 1 files. Older builds load without it and keep the Classic hand.
+
+Tests cover the 13.5 mm reach, tail, head size, minute hand clearance at every case size and hand style, and outlines that do not cross. Saved build validation is also covered. Open issue: the real hand was not measured, and its fit on an NH38 is not confirmed.

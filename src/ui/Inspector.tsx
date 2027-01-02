@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight, ListChecks, Shuffle, RotateCcw, Upload } from 'lucide-react'
 import { prepareArtwork } from '../artwork'
-import { hasDate, chapterRings, caseShapes, crownPositions, insertMaterials, insertScales, insertColors, dialLabel, type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
+import { hasDate, chapterRings, caseShapes, secondHands, crownPositions, insertMaterials, insertScales, insertColors, dialLabel, type Config, type Pigment, sizes, cases, metals, markers, crystals, straps, bezels, finishes, hands, movements, pigments, dials, leathers, colorName, inkFor, weekdays } from '../config'
 import { Choice, Swatches, Color, Toggle, Slider, Tool } from './controls'
 
 const groups=['Case & bezel','Dial','Hands','Indices','Bracelet','Crystal','Movement','Lume','Branding'] as const
@@ -128,6 +128,7 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
       {c.hourColor!==undefined&&<Color label="Hour enamel" value={c.hourColor} onChange={hourColor=>patch({hourColor})}/>}
       <Toggle label="Custom minute color" value={c.minuteColor!==undefined} onChange={on=>patch({minuteColor:on?c.secondColor:undefined})}/>
       {c.minuteColor!==undefined&&<Color label="Minute enamel" value={c.minuteColor} onChange={minuteColor=>patch({minuteColor})}/>}
+      <Choice label="Seconds hand style" items={secondHands} value={c.secondHand??'Classic'} onChange={secondHand=>patch({secondHand})}/>
       <Color label="Seconds hand" value={c.secondColor} onChange={secondColor=>patch({secondColor})}/>
     </>
     case 'Indices':return <>

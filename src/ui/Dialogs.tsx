@@ -43,7 +43,7 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
     ]:[]),
     ['Crown',(c.crownPosition??3)+" o'clock"+(c.crownGuards?' · Guards':'')],
     ['Chapter ring',c.chapterRing??'Original'],
-    ['Dial',colorName(c)+' · '+c.finish],['Hands',c.hands+' · '+c.handMetal],
+    ['Dial',colorName(c)+' · '+c.finish],['Hands',c.hands+' · '+c.handMetal],['Seconds hand',(c.secondHand??'Classic')+' · '+c.secondColor.toUpperCase()],
     ...(c.hourColor||c.minuteColor?[['Hand enamel',[
       c.hourColor&&'Hour '+c.hourColor.toUpperCase(),c.minuteColor&&'Minute '+c.minuteColor.toUpperCase()
     ].filter(Boolean).join(' · ')]]:[]),
