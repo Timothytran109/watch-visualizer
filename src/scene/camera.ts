@@ -13,6 +13,7 @@ interface Pose {
   width:number // the least width to keep in frame, in millimetres
   spread:number // extra width when the watch is fully exploded
 }
+export type Framing=Pose&{zoom:number}
 const poses:Record<View,Pose>={
   Perspective:{yaw:.35,pitch:-.145,roll:-.40,y:0,z:-22,height:87,width:58,spread:0},
   Front:{yaw:0,pitch:0,roll:0,y:0,z:0,height:83,width:0,spread:0},
@@ -65,6 +66,13 @@ export class CameraRig {
       e.preventDefault()
       this.setZoom(this.targetZoom*Math.exp(-e.deltaY*.0016*(e.deltaMode===1?16:1)))
     },{signal,passive:false})
+  }
+  // Carries the exact view to the studio that replaces this one.
+  current():Framing{return {...this.goal,zoom:this.targetZoom}}
+  restore({zoom,...pose}:Framing){
+    this.goal={...pose}
+    this.pose={...pose}
+    this.zoom=this.targetZoom=zoom
   }
   resize(){
     const css=getComputedStyle(this.canvas)

@@ -32,15 +32,17 @@ async function visit(name, run, { allow = [], viewport = { width: 1440, height: 
     if (init) await context.addInitScript(init, arg)
     const page = await context.newPage()
     page.setDefaultTimeout(12_000)
-    page.on('pageerror', error => errors.push(error.message))
+    const uncaught = []
+    page.on('pageerror', error => uncaught.push(error.message))
     page.on('console', message => {
       if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text().slice(0, 500))
     })
     try {
       await run(page)
       assert.deepEqual(errors.filter(text => !allow.some(pattern => pattern.test(text))), [], name + ' logged errors')
+      assert.deepEqual(uncaught, [], name + ' had uncaught errors')
     } catch (error) {
-      console.error(name, errors.slice(0, 3))
+      console.error(name, errors.slice(0, 3), uncaught.slice(0, 3))
       await page.screenshot({ path: `${results}/launch-${name}-failure.png` }).catch(() => {})
       throw error
     }
@@ -287,6 +289,59 @@ const scenarios = {
     })
   },
 
+  // An opened design that was not edited never replaces earlier work.
+  async drafts() {
+    await prepareLink()
+    await visit('drafts', async page => {
+      const draft = async () => JSON.parse(await stored(page, draftKey))
+      const settled = () => page.waitForTimeout(700)
+      const open = async () => {
+        await page.evaluate(value => { location.hash = value }, new URL(link).hash)
+        await named(page, 'Shared emerald')
+      }
+      await page.goto(base)
+      await pickPreset(page, 'Midnight Gold')
+      await settled()
+
+      // The edit is newer than the last save when the link opens.
+      await page.evaluate(hash => {
+        document.querySelector('[aria-label="Randomize design"]').click()
+        setTimeout(() => { location.hash = hash }, 30)
+      }, new URL(link).hash)
+      await named(page, 'Shared emerald')
+      await settled()
+      assert.equal((await draft()).name, 'Custom design', 'The last edit before the link was lost')
+
+      // Undo from a second link shows the first one, and the draft stays.
+      await open()
+      await page.waitForTimeout(100)
+      await click(page, 'Undo')
+      await settled()
+      assert.equal((await draft()).name, 'Custom design')
+
+      // Undo of an edit to an opened design also undoes it in the draft.
+      await pickHand(page, 'Syringe')
+      await settled()
+      assert.equal((await draft()).config.hands, 'Syringe')
+      await click(page, 'Undo')
+      await settled()
+      assert.equal((await draft()).name, 'Shared emerald')
+      assert.notEqual((await draft()).config.hands, 'Syringe')
+
+      // Another tab saved a draft after this one.
+      await pickHand(page, 'Syringe')
+      await settled()
+      const other = await page.context().newPage()
+      await other.goto(base)
+      await pickPreset(other, 'Teal Reserve')
+      await other.waitForTimeout(700)
+      await click(page, 'Undo')
+      await settled()
+      assert.equal((await draft()).name, 'Teal Reserve')
+      await other.close()
+    })
+  },
+
   async links() {
     await prepareLink()
     await visit('links', async page => {
@@ -319,6 +374,13 @@ const scenarios = {
       await click(page, 'Photography · 10:10')
       await pickView(page, 'Front')
       await drawn(page)
+      await page.mouse.move(480, 500)
+      await page.mouse.down()
+      await page.mouse.move(600, 540, { steps: 4 })
+      await page.mouse.up()
+      await click(page, 'Zoom in')
+      await click(page, 'Zoom in')
+      const zoom = await button(page, 'Reset camera').textContent()
       await page.waitForTimeout(1800)
       const before = await pixels(page)
       const lose = () => page.locator('.stage canvas').evaluate(canvas => {
@@ -329,6 +391,7 @@ const scenarios = {
       const same = async () => {
         assert.equal(await buildName(page).textContent(), 'Glacier Blue')
         assert.equal(await button(page, 'Camera views').locator('span').textContent(), 'Front')
+        assert.equal(await button(page, 'Reset camera').textContent(), zoom)
         await until(async () => difference(before, await pixels(page)) < 3, 'same picture after recovery')
       }
 

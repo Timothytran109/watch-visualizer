@@ -18,13 +18,15 @@ function RecoveryScreen(){
   const [draft]=useState(readDraft)
   useEffect(()=>heading.current?.focus(),[])
   return <main style={{overflow:'auto'}}>
-    <div role="alert" style={{margin:'auto',padding:24,maxWidth:480,textAlign:'center'}}>
+    <div style={{margin:'auto',padding:24,maxWidth:480,textAlign:'center'}}>
+      <div role="alert">
       <h2 ref={heading} tabIndex={-1} style={{outline:'none'}}>Something went wrong</h2>
       <p>Your saved builds are safe in this browser. Reload the page to continue, or start fresh with the default design.</p>
+      </div>
       <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:10,marginTop:24}}>
         <button className="primary" onClick={()=>location.reload()}>Reload</button>
         {draft!==null&&<button className="outline" onClick={()=>
-          download(new Blob([readDraft()??draft],{type:'application/json'}),'vellune-design.json')}>Download my design</button>}
+          download(new Blob([draft],{type:'application/json'}),'vellune-design.json')}>Download my design</button>}
         <button className="outline" onClick={startFresh}>Start fresh</button>
       </div>
     </div>

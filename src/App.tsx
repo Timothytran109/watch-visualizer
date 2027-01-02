@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Share2, Grid2X2, Redo2, Undo2, ChevronDown, Check, Sun, Moon, Camera, Maximize, Minimize, Box, Rotate3D, Layers, Minus, Plus, Clock3, Scan, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
 import { presets, randomDesign, type Config } from './config'
 import { starter, key, loadCollection, type Saved, type Build, download, blankParts } from './builds'
-import { loadDraft, saveDraft } from './draft'
+import { draftKey, loadDraft, saveDraft } from './draft'
 import { decodeShare, shareCode } from './share'
 import type { Studio } from './scene/studio'
+import type { Framing } from './scene/camera'
 import { newSession, qualities, backdrop, environments, views, type Session, type Environment, type LightOptions, type View } from './session'
 import { Inspector } from './ui/Inspector'
 import { Tool, Choice, Color, Slider, Swatch, Toggle } from './ui/controls'
@@ -47,11 +48,14 @@ export function App(){
   const [started,setStarted]=useState(0)
   const [ready,setReady]=useState(false)
   const lastLoss=useRef(-Infinity)
-  const latest=useRef({session,build})
-  latest.current={session,build}
-  // An opened link stays out of the draft until it is edited, so it cannot replace earlier work.
-  const visiting=useRef<Build|null>(null)
-  const hasDraft=useRef(!!draft)
+  const camera=useRef<Framing|null>(null)
+  const latest=useRef({session,build,past,dialog})
+  latest.current={session,build,past,dialog}
+  // Designs opened from links, with their codes. One stays out of the draft until it is edited,
+  // so it cannot replace earlier work.
+  const shares=useRef(new WeakMap<Build,string>())
+  // The opened design that the stored draft came from. Undo may return the draft to it.
+  const basis=useRef<Build|null>(null)
   const saved=useRef(history.current)
   const warned=useRef(false)
   const beforeNight=useRef<Environment>('Studio')
@@ -68,7 +72,8 @@ export function App(){
   const toggleNight=()=>changeEnv(night?beforeNight.current:'Darkness')
   const open=(m:Menu)=>setMenu(m===menu?null:m)
   const replace=(current:Build)=>setHistory(h=>({past:[...h.past.slice(-49),h.current],current,future:[]}))
-  const patch=(v:Partial<Config>)=>replace({...build,config:{...c,...v}})
+  // A dial image can arrive late, so this changes the design on screen and not the one at the click.
+  const patch=(v:Partial<Config>)=>setHistory(h=>({past:[...h.past.slice(-49),h.current],current:{...h.current,config:{...h.current.config,...v}},future:[]}))
   const undo=()=>setHistory(h=>!h.past.length?h:{past:h.past.slice(0,-1),current:h.past.at(-1)!,future:[h.current,...h.future]})
   const redo=()=>setHistory(h=>!h.future.length?h:{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)})
   const store=(items:Saved[])=>{
@@ -86,6 +91,14 @@ export function App(){
     else if(!full)document.documentElement.requestFullscreen?.().catch(()=>{})
     setFull(!full)
   }
+  function autosave(){
+    const {build,past,dialog}=latest.current,opened=shares.current
+    if(build===saved.current||opened.has(build)&&basis.current!==build&&loadDraft())return
+    if(saveDraft(build)){
+      saved.current=build
+      basis.current=opened.has(build)?build:past.findLast(b=>opened.has(b))??null
+    }else if(!warned.current&&!dialog){warned.current=true;setNotice('Autosave is off. Use Export JSON to keep a copy.')}
+  }
   async function photo(){
     try{
       if(!studio.current)return
@@ -100,6 +113,7 @@ export function App(){
   useEffect(()=>{
     let active=true
     const restart=()=>setAttempt(n=>n+1)
+    const stop=(problem:Problem)=>{setMenu(null);setProblem(problem)}
     setReady(false)
     setProblem(null)
     import('./scene/studio').then(({Studio})=>{
@@ -113,46 +127,55 @@ export function App(){
             if(!active)return
             const now=performance.now(),again=now-lastLoss.current<lossWindow
             lastLoss.current=now
-            if(again)setProblem({text:'The 3D view stopped. Close other heavy tabs, then try again. Your design is safe.',retry:restart})
+            if(again)stop({text:'The 3D view stopped. Close other heavy tabs, then try again. Your design is safe.',retry:restart})
             else restart()
           }
         })
         studio.current=next
         // Apply the time before the first frame, or the hands would show midnight.
         next.settings(latest.current.session)
-        next.rig.go(latest.current.session.view)
+        if(camera.current)next.rig.restore(camera.current)
+        else next.rig.go(latest.current.session.view)
         opening=false
         setStarted(n=>n+1)
-      }catch{setProblem({text:'WebGL 2 is unavailable. Enable hardware acceleration or use a WebGL 2 browser.',retry:restart})}
+      }catch{stop({text:'WebGL 2 is unavailable. Enable hardware acceleration or use a WebGL 2 browser.',retry:restart})}
     },()=>{
       // Browsers can remember a failed module, so only a reload fetches it again.
-      if(active)setProblem({text:'The 3D view could not load. Check your connection, then try again.',retry:()=>location.reload()})
+      if(active)stop({text:'The 3D view could not load. Check your connection, then try again.',retry:()=>{
+        const code=shares.current.get(latest.current.build)
+        if(code)window.history.replaceState(window.history.state,'','#d='+code)
+        location.reload()
+      }})
     })
-    return ()=>{active=false;studio.current?.dispose();studio.current=null}
+    return ()=>{
+      active=false
+      if(studio.current)camera.current=studio.current.rig.current()
+      studio.current?.dispose()
+      studio.current=null
+    }
   },[attempt])
   useEffect(()=>{
-    const write=()=>{
-      const {build}=latest.current
-      if(build===saved.current||build===visiting.current&&hasDraft.current)return
-      saved.current=build
-      if(saveDraft(build))hasDraft.current=true
-      else if(!warned.current){warned.current=true;setNotice('Autosave is off. Use Export JSON to keep a copy.')}
-    }
-    const id=setTimeout(write,400)
-    addEventListener('pagehide',write)
-    return ()=>{clearTimeout(id);removeEventListener('pagehide',write)}
-  },[build])
+    const id=setTimeout(autosave,400)
+    return ()=>clearTimeout(id)
+  },[build,dialog])
+  useEffect(()=>{
+    // Another tab replaced the draft, so it no longer comes from a design opened here.
+    const changed=(e:StorageEvent)=>{if(e.key===draftKey||e.key===null)basis.current=null}
+    addEventListener('pagehide',autosave)
+    addEventListener('storage',changed)
+    return ()=>{removeEventListener('pagehide',autosave);removeEventListener('storage',changed)}
+  },[])
   useEffect(()=>{
     let last=0
     const visit=async()=>{
-      const code=shareCode(location.hash)
+      const turn=++last,code=shareCode(location.hash)
       if(code===null)return
-      const turn=++last
       window.history.replaceState(window.history.state,'',location.pathname+location.search)
       try{
         const shared=await decodeShare(code)
         if(turn!==last)return
-        visiting.current=shared
+        autosave()
+        shares.current.set(shared,code)
         setHistory(h=>({past:[...h.past.slice(-49),h.current],current:shared,future:[]}))
         setDialog(null)
         setNotice('Shared design opened. Undo returns to yours.')
@@ -173,7 +196,7 @@ export function App(){
         studio.current?.configure({...c,artwork:undefined})
         setNotice('Could not load dial image.')
       }
-    })
+    }).catch(error=>setHistory(()=>{throw error})) // The recovery screen shows errors thrown while React updates.
     return ()=>{active=false}
   },[c,started])
   useEffect(()=>{studio.current?.settings(session)},[session,started])
@@ -228,7 +251,7 @@ export function App(){
           <Tool label="Exploded view" className="anchor" active={explode>0} action={()=>{open('explosion');if(!explode&&menu!=='explosion'){go('Side');setMenu('explosion');update({explode:1})}}}><Layers/></Tool>
           <Tool label="Display time" className="anchor" active={live} action={()=>open('time')}><Clock3/></Tool>
           <i className="divider"/>
-          <Tool label="Export PNG" action={photo}><Camera/></Tool>
+          <Tool label="Export PNG" disabled={!ready||!!problem} action={photo}><Camera/></Tool>
           <Tool label={full?'Exit fullscreen':'Fullscreen'} action={fullscreen}>{full?<Minimize/>:<Maximize/>}</Tool>
         </div>
         {menu&&<div className={'popover '+menu}>

@@ -19,7 +19,7 @@ const components = [
 
 export interface StudioEvents {
   ready?:()=>void // once, after the first frame with a configured watch is drawn
-  lost?:()=>void // once, when the graphics context is lost
+  lost?:()=>void // once, when the graphics context is lost or drawing fails
 }
 
 export class Studio {
@@ -57,7 +57,12 @@ export class Studio {
     this.resize.observe(canvas)
     this.setSize()
     canvas.addEventListener('webglcontextlost',this.lose)
-    renderer.setAnimationLoop(this.render)
+    renderer.setAnimationLoop(()=>{
+      try{this.render()}catch(error){
+        console.error(error)
+        this.fail()
+      }
+    })
   }
   // A stopped studio never draws again. The app replaces it on a new canvas.
   private stop(){
@@ -68,6 +73,9 @@ export class Studio {
   }
   private lose=(e:Event)=>{
     e.preventDefault()
+    this.fail()
+  }
+  private fail(){
     this.stop()
     this.events.lost?.()
   }
