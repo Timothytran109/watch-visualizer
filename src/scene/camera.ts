@@ -1,7 +1,8 @@
 import * as T from 'three'
+import type { View } from '../session'
 
-export const views = ['Perspective','Front','Side','Back','Macro','Bracelet'] as const
-export type View = typeof views[number]
+export { views, type View } from '../session'
+
 interface Pose {
   yaw:number
   pitch:number

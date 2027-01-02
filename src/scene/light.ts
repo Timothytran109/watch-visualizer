@@ -1,28 +1,18 @@
 import * as T from 'three'
+import type { LightOptions } from '../session'
 
-export const environments = ['Studio','Daylight','Overcast','Warm indoor','Golden hour','Dark studio','Darkness'] as const
-export type Environment=typeof environments[number]
-export interface LightOptions {
-  environment:Environment
-  intensity:number
-  exposure:number
-  angle:number
-  rotation:number
-  background:string
-}
-export const defaultLight:LightOptions={environment:'Studio',intensity:1,exposure:1,angle:135,rotation:0,background:''}
+export { environments, defaultLight, backdrop, type Environment, type LightOptions } from '../session'
 
 const presets = {
-  // Ambient reflections, key strength, key temperature, fill temperature, night fraction, backdrop
-  Studio:[.68,1.32,0xfff8ed,0xecf3ff,0,'#e9e8e4'],
-  Daylight:[1.2,1.7,0xfff8ed,0xc4dcff,0,'#e0e6eb'],
-  Overcast:[1.1,.27,0xddecff,0xdbedff,0,'#d2d6d8'],
-  'Warm indoor':[.62,1.42,0xffbf83,0xffd9a1,.06,'#d6c5b0'],
-  'Golden hour':[.69,2.1,0xffa253,0xffbc84,.06,'#cfad8a'],
-  'Dark studio':[.21,.55,0xcfdffe,0x889ade,.64,'#25292f'],
-  Darkness:[0,0,0x000000,0x000000,1,'#050709']
+  // Ambient reflections, key strength, key temperature, fill temperature, night fraction
+  Studio:[.68,1.32,0xfff8ed,0xecf3ff,0],
+  Daylight:[1.2,1.7,0xfff8ed,0xc4dcff,0],
+  Overcast:[1.1,.27,0xddecff,0xdbedff,0],
+  'Warm indoor':[.62,1.42,0xffbf83,0xffd9a1,.06],
+  'Golden hour':[.69,2.1,0xffa253,0xffbc84,.06],
+  'Dark studio':[.21,.55,0xcfdffe,0x889ade,.64],
+  Darkness:[0,0,0x000000,0x000000,1]
 } as const
-export const backdrop=(e:Environment)=>presets[e][5]
 
 // The key light and its shadow box, in millimetres. The camera keeps the watch axis
 // upright, so at every light angle the strap loop hangs below the dial in the map.
