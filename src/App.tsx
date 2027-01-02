@@ -25,11 +25,20 @@ function LocalTime(){
 // A second graphics loss this soon after the first points to a device problem, so stop restarting.
 const lossWindow=30000
 interface Problem {text:string,retry:()=>void}
+interface History {
+  past:Build[]
+  current:Build
+  future:Build[]
+  draft:Build|null // what autosave keeps. An opened link joins it only when edited.
+  design:number // changes with every step except a setting change
+}
 
 export function App(){
-  const [draft]=useState(loadDraft)
-  const [history,setHistory]=useState({past:[] as Build[],current:draft??starter,future:[] as Build[]})
-  const {current:build,past,future}=history
+  const [history,setHistory]=useState<History>(()=>{
+    const draft=loadDraft()
+    return {past:[],current:draft??starter,future:[],draft,design:0}
+  })
+  const {current:build,past,future,draft}=history
   const c=build.config
   const [session,setSession]=useState<Session>(newSession)
   const [zoom,setZoom]=useState(1)
@@ -49,14 +58,11 @@ export function App(){
   const [ready,setReady]=useState(false)
   const lastLoss=useRef(-Infinity)
   const camera=useRef<Framing|null>(null)
-  const latest=useRef({session,build,past,dialog})
-  latest.current={session,build,past,dialog}
-  // Designs opened from links, with their codes. One stays out of the draft until it is edited,
-  // so it cannot replace earlier work.
+  const latest=useRef({session,build,draft,dialog})
+  latest.current={session,build,draft,dialog}
+  // Designs opened from links, with their codes.
   const shares=useRef(new WeakMap<Build,string>())
-  // The opened design that the stored draft came from. Undo may return the draft to it.
-  const basis=useRef<Build|null>(null)
-  const saved=useRef(history.current)
+  const saved=useRef(draft)
   const warned=useRef(false)
   const beforeNight=useRef<Environment>('Studio')
   const {light,view,auto,explode,quality,live}=session
@@ -71,11 +77,22 @@ export function App(){
   }
   const toggleNight=()=>changeEnv(night?beforeNight.current:'Darkness')
   const open=(m:Menu)=>setMenu(m===menu?null:m)
-  const replace=(current:Build)=>setHistory(h=>({past:[...h.past.slice(-49),h.current],current,future:[]}))
+  const edit=(h:History,current:Build):History=>({...h,past:[...h.past.slice(-49),h.current],current,future:[],draft:current})
+  const replace=(current:Build)=>setHistory(h=>({...edit(h,current),design:h.design+1}))
   // A dial image can arrive late, so this changes the design on screen and not the one at the click.
-  const patch=(v:Partial<Config>)=>setHistory(h=>({past:[...h.past.slice(-49),h.current],current:{...h.current,config:{...h.current.config,...v}},future:[]}))
-  const undo=()=>setHistory(h=>!h.past.length?h:{past:h.past.slice(0,-1),current:h.past.at(-1)!,future:[h.current,...h.future]})
-  const redo=()=>setHistory(h=>!h.future.length?h:{past:[...h.past,h.current],current:h.future[0],future:h.future.slice(1)})
+  const patch=(v:Partial<Config>)=>setHistory(h=>(Object.keys(v) as (keyof Config)[]).every(k=>h.current.config[k]===v[k])?h:
+    edit(h,{...h.current,config:{...h.current.config,...v}}))
+  const undo=()=>setHistory(h=>{
+    const current=h.past.at(-1)
+    if(!current)return h
+    const draft=shares.current.has(current)&&h.draft!==h.current?h.draft:current
+    return {past:h.past.slice(0,-1),current,future:[h.current,...h.future],draft,design:h.design+1}
+  })
+  const redo=()=>setHistory(h=>{
+    const [current,...future]=h.future
+    if(!current)return h
+    return {past:[...h.past,h.current],current,future,draft:shares.current.has(current)?h.draft:current,design:h.design+1}
+  })
   const store=(items:Saved[])=>{
     if(blocked)return false
     try{localStorage.setItem(key,JSON.stringify(items));setCollection(items);setNotice('Collection updated');return true}
@@ -92,12 +109,10 @@ export function App(){
     setFull(!full)
   }
   function autosave(){
-    const {build,past,dialog}=latest.current,opened=shares.current
-    if(build===saved.current||opened.has(build)&&basis.current!==build&&loadDraft())return
-    if(saveDraft(build)){
-      saved.current=build
-      basis.current=opened.has(build)?build:past.findLast(b=>opened.has(b))??null
-    }else if(!warned.current&&!dialog){warned.current=true;setNotice('Autosave is off. Use Export JSON to keep a copy.')}
+    const {draft,dialog}=latest.current
+    if(!draft||draft===saved.current)return
+    if(saveDraft(draft))saved.current=draft
+    else if(!warned.current&&!dialog){warned.current=true;setNotice('Autosave is off. Use Export JSON to keep a copy.')}
   }
   async function photo(){
     try{
@@ -157,13 +172,23 @@ export function App(){
   useEffect(()=>{
     const id=setTimeout(autosave,400)
     return ()=>clearTimeout(id)
-  },[build,dialog])
+  },[draft,dialog])
   useEffect(()=>{
-    // Another tab replaced the draft, so it no longer comes from a design opened here.
-    const changed=(e:StorageEvent)=>{if(e.key===draftKey||e.key===null)basis.current=null}
+    // Another tab saved a newer design. Keep it until the next edit here.
+    const changed=(e:StorageEvent)=>{
+      if(e.key!==draftKey&&e.key!==null||latest.current.draft!==saved.current)return
+      saved.current=null
+      setHistory(h=>({...h,draft:null}))
+    }
+    const hide=()=>{if(document.hidden)autosave()}
     addEventListener('pagehide',autosave)
+    document.addEventListener('visibilitychange',hide)
     addEventListener('storage',changed)
-    return ()=>{removeEventListener('pagehide',autosave);removeEventListener('storage',changed)}
+    return ()=>{
+      removeEventListener('pagehide',autosave)
+      document.removeEventListener('visibilitychange',hide)
+      removeEventListener('storage',changed)
+    }
   },[])
   useEffect(()=>{
     let last=0
@@ -174,9 +199,9 @@ export function App(){
       try{
         const shared=await decodeShare(code)
         if(turn!==last)return
-        autosave()
+        const own=loadDraft()
         shares.current.set(shared,code)
-        setHistory(h=>({past:[...h.past.slice(-49),h.current],current:shared,future:[]}))
+        setHistory(h=>({...edit(h,shared),draft:h.draft??(own?null:shared),design:h.design+1}))
         setDialog(null)
         setNotice('Shared design opened. Undo returns to yours.')
       }catch{if(turn===last){setDialog(null);setNotice('This share link is not valid.')}}
@@ -284,7 +309,7 @@ export function App(){
           </>}
         </div>}
       </div>
-      <Inspector c={c} patch={patch} shuffle={()=>replace({...build,config:randomDesign(c),name:'Custom design'})} reset={()=>setDialog('Reset design')} details={()=>setDialog('Build summary')} night={night} toggleNight={toggleNight}/>
+      <Inspector design={history.design} c={c} patch={patch} shuffle={()=>replace({...build,config:randomDesign(c),name:'Custom design'})} reset={()=>setDialog('Reset design')} details={()=>setDialog('Build summary')} night={night} toggleNight={toggleNight}/>
     </div>
     {dialog&&<Dialogs key={dialog} open={setDialog} dialog={dialog} build={build} replace={replace} collection={collection} store={store} reset={()=>{replace(starter);go('Perspective');setSession(newSession)}}/>}
     {notice&&!dialog&&<div className="notice" role="status">{notice}</div>}

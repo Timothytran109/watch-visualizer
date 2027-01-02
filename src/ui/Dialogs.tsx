@@ -10,8 +10,12 @@ import { ShareDialog } from './ShareDialog'
 
 export function Modal({title,close,children}:{title:string,close:()=>void,children:ReactNode}){
   const ref=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{ref.current?.showModal()},[])
-  return <dialog ref={ref} onCancel={e=>{
+  useEffect(()=>{
+    const opener=document.activeElement
+    ref.current?.showModal()
+    return ()=>{if(opener instanceof HTMLElement)opener.focus({preventScroll:true})}
+  },[])
+  return <dialog ref={ref} aria-label={title} onCancel={e=>{
     e.currentTarget.querySelector<HTMLInputElement>('input:focus')?.blur()
     close()
   }} onClick={e=>{if(e.target===ref.current)close()}}>

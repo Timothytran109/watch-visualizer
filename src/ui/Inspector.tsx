@@ -102,7 +102,7 @@ function Taper({c,patch}:{c:Config,patch:Change}){
   </>
 }
 
-function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:Change,night:boolean,toggleNight:()=>void}){
+function Options({group,design,c,patch,night,toggleNight}:{group:Group,design:number,c:Config,patch:Change,night:boolean,toggleNight:()=>void}){
   switch(group){
     case 'Case & bezel':return <>
       <Choice label="Case shape" items={caseShapes} value={c.caseShape??'Classic'} onChange={caseShape=>patch({caseShape})}/>
@@ -119,7 +119,7 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
     case 'Dial':return <>
       <Swatches label="Dial color" colors={dials} custom value={c.dial} onChange={dial=>patch({dial,...(c.ink===inkFor(c.dial)?{ink:inkFor(dial)}:{})})}/>
       <Choice label="Finish" items={finishes} value={c.finish} onChange={finish=>patch({finish})}/>
-      <DialArtwork c={c} patch={patch}/>
+      <DialArtwork key={design} c={c} patch={patch}/>
     </>
     case 'Hands':return <>
       <Choice label="Style" items={hands} value={c.hands} onChange={hands=>patch({hands})}/>
@@ -188,6 +188,7 @@ function Options({group,c,patch,night,toggleNight}:{group:Group,c:Config,patch:C
 }
 
 interface Props {
+  design:number // a new number drops an image still being prepared for the design before it
   c:Config
   patch:Change
   shuffle:()=>void
@@ -196,7 +197,7 @@ interface Props {
   night:boolean
   toggleNight:()=>void
 }
-export function Inspector({c,patch,shuffle,reset,details,night,toggleNight}:Props){
+export function Inspector({design,c,patch,shuffle,reset,details,night,toggleNight}:Props){
   const [active,setActive]=useState<Group|null>('Dial')
   const scroll=useRef<HTMLDivElement>(null)
   const values=[c.size+' mm · '+c.bezel,colorName(c),c.hands,c.indices,c.bracelet,c.crystal+' sapphire',c.movement,c.handGlow===c.indexGlow?c.indexGlow:'Mixed',c.branding?c.brand:'Off']
@@ -220,7 +221,7 @@ export function Inspector({c,patch,shuffle,reset,details,night,toggleNight}:Prop
           <svg className="partIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.24" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{paths[name]}</svg>
           {name}<span>{active===name?'':values[i]}</span><ChevronDown size={16}/>
         </button>
-        {active===name&&<div className="options"><Options group={name} c={c} patch={patch} night={night} toggleNight={toggleNight}/></div>}
+        {active===name&&<div className="options"><Options group={name} design={design} c={c} patch={patch} night={night} toggleNight={toggleNight}/></div>}
       </section>)}
     </div>
     <div className="panelFooter"><button type="button" className="details" onClick={details}><ListChecks/>Build summary<ChevronRight/></button></div>

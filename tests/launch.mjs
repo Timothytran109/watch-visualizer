@@ -155,6 +155,9 @@ const drawn = page => until(async () => await page.locator('.stage canvas').coun
   await page.locator('.stageLoading').count() === 0 && await page.locator('.problem').count() === 0 &&
   (await pixels(page)).detail > .03, 'drawn watch', 20_000)
 
+const blockedStudio = [/^Failed to load resource: net::ERR_FAILED$/, /Failed to fetch dynamically imported module: \S+\/src\/scene\/studio\.ts/]
+// A transparent image of one pixel.
+const dot = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='
 const renderFailure = /launch test render failure/
 const breakApp = page => page.route(inspectorModule, route => route.fulfill({
   contentType: 'text/javascript',
@@ -314,10 +317,28 @@ const scenarios = {
 
       // Undo from a second link shows the first one, and the draft stays.
       await open()
-      await page.waitForTimeout(100)
+      await page.waitForTimeout(300)
       await click(page, 'Undo')
       await settled()
       assert.equal((await draft()).name, 'Custom design')
+
+      // An image that is ready after the link opens is dropped.
+      await click(page, 'Undo')
+      await named(page, 'Custom design')
+      await page.evaluate(() => {
+        const original = window.createImageBitmap
+        window.createImageBitmap = async file => {
+          await new Promise(done => setTimeout(done, 500))
+          window.imagePrepared = true
+          return original(file)
+        }
+      })
+      await page.locator('.options input[type=file]').setInputFiles({ name: 'dial.png', mimeType: 'image/png', buffer: Buffer.from(dot, 'base64') })
+      await open()
+      await page.waitForFunction(() => window.imagePrepared)
+      await settled()
+      assert.equal((await draft()).name, 'Custom design', 'A late image replaced the draft')
+      assert.equal((await exportBuild(page)).config.artwork, undefined)
 
       // Undo of an edit to an opened design also undoes it in the draft.
       await pickHand(page, 'Syringe')
@@ -326,6 +347,20 @@ const scenarios = {
       await click(page, 'Undo')
       await settled()
       assert.equal((await draft()).name, 'Shared emerald')
+      assert.notEqual((await draft()).config.hands, 'Syringe')
+
+      // Two quick undo steps past an opened design do not bring the edit back.
+      await open()
+      await page.waitForTimeout(300)
+      await pickHand(page, 'Syringe')
+      await settled()
+      await page.evaluate(async () => {
+        for (let i = 0; i < 2; i++) {
+          document.querySelector('[aria-label="Undo"]').click()
+          await new Promise(done => setTimeout(done, 50))
+        }
+      })
+      await settled()
       assert.notEqual((await draft()).config.hands, 'Syringe')
 
       // Another tab saved a draft after this one.
@@ -338,8 +373,39 @@ const scenarios = {
       await click(page, 'Undo')
       await settled()
       assert.equal((await draft()).name, 'Teal Reserve')
+      await click(page, 'Redo')
+      await settled()
+      assert.equal((await draft()).config.hands, 'Syringe')
       await other.close()
     })
+  },
+
+  async access() {
+    await visit('access', async page => {
+      await page.route(studioModule, route => route.abort())
+      await page.goto(base)
+      await page.locator('.problem').waitFor()
+      for (const [width, height] of [[568, 320], [667, 375]]) {
+        await page.setViewportSize({ width, height })
+        assert(await page.evaluate(() => {
+          const stage = document.querySelector('.stage').getBoundingClientRect()
+          return [...document.querySelectorAll('.problem > *')].every(node => {
+            const box = node.getBoundingClientRect()
+            const top = document.elementFromPoint(box.x + box.width / 2, box.bottom - 2)
+            return box.top >= stage.top && box.bottom <= stage.bottom && top?.closest('.problem')
+          })
+        }), 'The problem message is covered at ' + width)
+        await page.screenshot({ path: `${results}/launch-problem-${width}.png` })
+      }
+      for (const close of [() => page.keyboard.press('Escape'), () => click(page, 'Close')]) {
+        await button(page, 'Share').focus()
+        await page.keyboard.press('Enter')
+        await page.getByRole('dialog', { name: 'Share design', exact: true }).waitFor()
+        await close()
+        await page.getByRole('dialog').waitFor({ state: 'detached' })
+        assert(await button(page, 'Share').evaluate(node => node === document.activeElement), 'Share lost focus')
+      }
+    }, { allow: blockedStudio })
   },
 
   async links() {
@@ -445,7 +511,7 @@ const scenarios = {
       await drawn(page)
       await named(page, 'Copper Atelier')
       assert.equal((await exportBuild(page)).config.hands, 'Leaf')
-    }, { allow: [/^Failed to load resource: net::ERR_FAILED$/, /Failed to fetch dynamically imported module: \S+\/src\/scene\/studio\.ts/] })
+    }, { allow: blockedStudio })
   },
 
   async mobile() {

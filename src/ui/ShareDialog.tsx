@@ -47,11 +47,11 @@ export function ShareDialog({build}:{build:Build}){
       <input ref={input} readOnly value={url} placeholder={error?'':'Making the link'}
         onFocus={e=>e.currentTarget.select()} onClick={e=>e.currentTarget.select()}/>
     </label>
+    {error&&<p role="alert">{error}</p>}
     <p className="note">Anyone with the link can open a copy of this design. Prices, product links and the recorded dial diameter are left out.</p>
     {build.config.artwork&&<p className="note">Your uploaded dial image is also left out. To include it, use Export JSON in Build summary and send the file.</p>}
     <button type="button" className="primary wide" disabled={!url} onClick={copy}>{copied?<Check/>:<Copy/>}{copied?'Link copied':'Copy link'}</button>
     {typeof navigator.share==='function'&&<button type="button" className="outline wide" disabled={!url} onClick={share}><Share2/>Share…</button>}
     <p className="note" role="status">{status}</p>
-    {error&&<p role="alert">{error}</p>}
   </>
 }
