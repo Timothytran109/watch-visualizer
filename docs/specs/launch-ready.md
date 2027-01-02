@@ -1,6 +1,6 @@
 # Launch readiness, first batch
 
-**Status** Approved by the user on 2027-01-01. Do not deploy or publish. The live table is [.workflow/TASKS.md](../../.workflow/TASKS.md).
+**Status** Built on 2027-01-01 and waiting for the user's review. Results are in [progress](../../PROGRESS.md#launch-batch--2027-01-01). Do not deploy or publish. The live table is [.workflow/TASKS.md](../../.workflow/TASKS.md).
 
 ## Goal
 

@@ -170,3 +170,35 @@ The user asked for the [Meridiano Found Rocket](https://parts.meridiano.fr/en-my
 `secondHand` is an optional setting in version 1 files. Older builds load without it and keep the Classic hand.
 
 Tests cover the 13.5 mm reach, tail, head size, minute hand clearance at every case size and hand style, and outlines that do not cross. Saved build validation is also covered. Open issue: the real hand was not measured, and its fit on an NH38 is not confirmed.
+
+## Launch batch | 2027-01-01
+
+Tasks T-23 to T-27 add autosave, share links, a faster first load, link previews and crash recovery. The [spec](docs/specs/launch-ready.md) lists the criteria. The site stays static and has no server code. Nothing is deployed.
+
+- The undo history holds the design that autosave keeps. An opened link joins it only when edited, so it cannot replace earlier work.
+- A link holds the name and design settings. Prices, product links, the recorded dial diameter and the dial image are left out.
+- After a graphics loss the studio restarts with the same design and camera. A second loss within 30 seconds stops and offers **Try again**.
+- Review and testing found cases where an opened link, a quick Undo, a late image upload or a second tab could replace a saved design. Each one has a regression test in `tests/launch.mjs`.
+
+### Verification
+
+All 58 unit tests, the production build and the seven Edge suites passed. The rotating default watch ran at 60 frames per second on an Apple M2, the same as `main` in alternating runs.
+
+| First visit, simulated phone | Before | After |
+| --- | --- | --- |
+| First paint | 5.5 s | 0.24 s |
+| Controls visible | 10 s | 2.6 s |
+| First JavaScript file, compressed | about 270 kB | 91 kB |
+
+The times are single runs on an uncompressed local server with a 1.6 Mbit/s connection, 150 ms latency and a 4x slower processor. The 3D code is a separate 183 kB file.
+
+### Open issues
+
+- 50 of 61 controls are smaller than 40 px on a phone.
+- At 200 percent text size the phone header runs off the right edge.
+- With several tabs open, the last edit wins. A crash can lose the edit that caused it.
+- If a browser refuses to delete the autosaved design, **Start fresh** opens it again.
+- With no earlier design, Undo and then Redo on an opened link keeps the default design after a refresh.
+- A refresh returns from an unedited link to the visitor's own design.
+- Physical phones, Safari, Firefox, screen readers and the system share sheet were not tested.
+- Hosting, domain, name check, privacy page and contact link need decisions from the user.
