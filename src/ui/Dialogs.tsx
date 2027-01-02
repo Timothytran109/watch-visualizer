@@ -6,6 +6,7 @@ import { type Saved, type Build, diameterError, download, parseFile, toFile, tot
 import { hasDate, colorName, insertColors } from '../config'
 import { dimensions } from '../watch/shared'
 import { Tool, Swatch } from './controls'
+import { ShareDialog } from './ShareDialog'
 
 export function Modal({title,close,children}:{title:string,close:()=>void,children:ReactNode}){
   const ref=useRef<HTMLDialogElement>(null)
@@ -18,7 +19,7 @@ export function Modal({title,close,children}:{title:string,close:()=>void,childr
   </dialog>
 }
 const insertName=(hex:string)=>Object.keys(insertColors).find(k=>insertColors[k]===hex)??hex.toUpperCase()
-export type Dialog='Wrist fit estimate'|'Save build'|'My builds'|'Build summary'|'Parts list'|'Reset design'
+export type Dialog='Share design'|'Wrist fit estimate'|'Save build'|'My builds'|'Build summary'|'Parts list'|'Reset design'
 interface Props {
   dialog:Dialog
   open:(d:Dialog|null)=>void
@@ -88,7 +89,7 @@ export function Dialogs({dialog,open,build,replace,collection,store,reset}:Props
       <label className="textField">Build name<input autoFocus name="name" required defaultValue={edit?.name??build.name} maxLength={48}/></label>
       <p className="note">Saved on this browser. Export JSON for a portable copy.</p>
       <button className="primary wide">{edit?'Rename':'Save to my builds'}</button>
-    </form>:dialog==='My builds'?<>
+    </form>:dialog==='Share design'?<ShareDialog build={build}/>:dialog==='My builds'?<>
       {!collection.length&&<p className="note">Your collection is empty. Save the current design or import a build.</p>}
       {collection.map(b=><div key={b.id} className="saved">
         <button className="load" onClick={()=>{const {id,...design}=b;replace(design);close()}}>

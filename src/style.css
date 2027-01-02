@@ -36,7 +36,12 @@ header{height:74px;flex:none;padding:0 clamp(22px,2.65vw,47px);border-bottom:1px
 .dark:before,.custom:before,.dark:after{opacity:0}
 canvas{position:absolute;width:100%;height:100%;display:block;top:0;--frame-top:0;--frame-bottom:66;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-.problem{margin:180px 12%;text-align:center}
+.problem,.stageLoading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 12% 40px;text-align:center}
+.problem p{margin:0;max-width:380px}
+.problem button{background:#ffffffd9;color:var(--ink)}
+.stageLoading{pointer-events:none;font-size:13px;opacity:.75;animation:show .2s ease-out}
+.stageLoading:before{content:'';width:34px;height:34px;border:2px solid #98753e40;border-top-color:var(--gold);border-radius:50%;animation:turn .9s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
 .titleBlock,.stageTools{position:absolute;top:clamp(22px,3.5vh,40px)}
 .titleBlock{left:clamp(25px,2.8vw,48px);max-width:48%}
 .buildName{font:600 clamp(28px,2.35vw,38px)/1.08 var(--serif);letter-spacing:-.85px;max-width:100%;gap:13px;text-align:left}

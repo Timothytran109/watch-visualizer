@@ -1,11 +1,12 @@
 import { loadArtwork } from './artwork'
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, Grid2X2, Redo2, Undo2, ChevronDown, Check, Sun, Moon, Camera, Maximize, Minimize, Box, Rotate3D, Layers, Minus, Plus, Clock3, Scan, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
+import { Bookmark, Share2, Grid2X2, Redo2, Undo2, ChevronDown, Check, Sun, Moon, Camera, Maximize, Minimize, Box, Rotate3D, Layers, Minus, Plus, Clock3, Scan, PanelRightClose, PanelRightOpen, X } from 'lucide-react'
 import { presets, randomDesign, type Config } from './config'
 import { starter, key, loadCollection, type Saved, type Build, download, blankParts } from './builds'
-import { Studio, newSession, qualities, type Session } from './scene/studio'
-import { backdrop, environments, type Environment, type LightOptions } from './scene/light'
-import { views, type View } from './scene/camera'
+import { loadDraft, saveDraft } from './draft'
+import { decodeShare, shareCode } from './share'
+import type { Studio } from './scene/studio'
+import { newSession, qualities, backdrop, environments, views, type Session, type Environment, type LightOptions, type View } from './session'
 import { Inspector } from './ui/Inspector'
 import { Tool, Choice, Color, Slider, Swatch, Toggle } from './ui/controls'
 import { Dialogs, type Dialog } from './ui/Dialogs'
@@ -20,8 +21,13 @@ function LocalTime(){
   return <div className="label">Local time <time>{now.toLocaleTimeString()}</time></div>
 }
 
+// A second graphics loss this soon after the first points to a device problem, so stop restarting.
+const lossWindow=30000
+interface Problem {text:string,retry:()=>void}
+
 export function App(){
-  const [history,setHistory]=useState({past:[] as Build[],current:starter,future:[] as Build[]})
+  const [draft]=useState(loadDraft)
+  const [history,setHistory]=useState({past:[] as Build[],current:draft??starter,future:[] as Build[]})
   const {current:build,past,future}=history
   const c=build.config
   const [session,setSession]=useState<Session>(newSession)
@@ -31,11 +37,23 @@ export function App(){
   const [menu,setMenu]=useState<Menu|null>(null)
   const [dialog,setDialog]=useState<Dialog|null>(null)
   const [collection,setCollection]=useState<Saved[]>([])
-  const [error,setError]=useState('')
+  const [problem,setProblem]=useState<Problem|null>(null)
   const [notice,setNotice]=useState('')
   const [blocked,setBlocked]=useState(false)
   const canvas=useRef<HTMLCanvasElement>(null)
   const studio=useRef<Studio|null>(null)
+  // Each attempt gets a new canvas, because a lost context cannot be reused.
+  const [attempt,setAttempt]=useState(0)
+  const [started,setStarted]=useState(0)
+  const [ready,setReady]=useState(false)
+  const lastLoss=useRef(-Infinity)
+  const latest=useRef({session,build})
+  latest.current={session,build}
+  // An opened link stays out of the draft until it is edited, so it cannot replace earlier work.
+  const visiting=useRef<Build|null>(null)
+  const hasDraft=useRef(!!draft)
+  const saved=useRef(history.current)
+  const warned=useRef(false)
   const beforeNight=useRef<Environment>('Studio')
   const {light,view,auto,explode,quality,live}=session
   const night=light.environment==='Darkness'
@@ -78,10 +96,72 @@ export function App(){
   }
   useEffect(()=>{
     try{setCollection(loadCollection())}catch{setBlocked(true);setNotice('Local storage unavailable. Use JSON export.')}
-    try{
-      studio.current=new Studio(canvas.current!,value=>{setZoom(value);setSession(s=>s.auto?{...s,auto:false}:s)})
-    }catch{setError('WebGL 2 is unavailable. Enable hardware acceleration or use a WebGL 2 browser.')}
-    return ()=>studio.current?.dispose()
+  },[])
+  useEffect(()=>{
+    let active=true
+    const restart=()=>setAttempt(n=>n+1)
+    setReady(false)
+    setProblem(null)
+    import('./scene/studio').then(({Studio})=>{
+      if(!active)return
+      try{
+        // The opening camera move reports zoom too. Only input from the visitor stops auto rotate.
+        let opening=true
+        const next=new Studio(canvas.current!,value=>{setZoom(value);if(!opening)setSession(s=>s.auto?{...s,auto:false}:s)},{
+          ready:()=>{if(active)setReady(true)},
+          lost:()=>{
+            if(!active)return
+            const now=performance.now(),again=now-lastLoss.current<lossWindow
+            lastLoss.current=now
+            if(again)setProblem({text:'The 3D view stopped. Close other heavy tabs, then try again. Your design is safe.',retry:restart})
+            else restart()
+          }
+        })
+        studio.current=next
+        // Apply the time before the first frame, or the hands would show midnight.
+        next.settings(latest.current.session)
+        next.rig.go(latest.current.session.view)
+        opening=false
+        setStarted(n=>n+1)
+      }catch{setProblem({text:'WebGL 2 is unavailable. Enable hardware acceleration or use a WebGL 2 browser.',retry:restart})}
+    },()=>{
+      // Browsers can remember a failed module, so only a reload fetches it again.
+      if(active)setProblem({text:'The 3D view could not load. Check your connection, then try again.',retry:()=>location.reload()})
+    })
+    return ()=>{active=false;studio.current?.dispose();studio.current=null}
+  },[attempt])
+  useEffect(()=>{
+    const write=()=>{
+      const {build}=latest.current
+      if(build===saved.current||build===visiting.current&&hasDraft.current)return
+      saved.current=build
+      if(saveDraft(build))hasDraft.current=true
+      else if(!warned.current){warned.current=true;setNotice('Autosave is off. Use Export JSON to keep a copy.')}
+    }
+    const id=setTimeout(write,400)
+    addEventListener('pagehide',write)
+    return ()=>{clearTimeout(id);removeEventListener('pagehide',write)}
+  },[build])
+  useEffect(()=>{
+    let last=0
+    const visit=async()=>{
+      const code=shareCode(location.hash)
+      if(code===null)return
+      const turn=++last
+      window.history.replaceState(window.history.state,'',location.pathname+location.search)
+      try{
+        const shared=await decodeShare(code)
+        if(turn!==last)return
+        visiting.current=shared
+        setHistory(h=>({past:[...h.past.slice(-49),h.current],current:shared,future:[]}))
+        setDialog(null)
+        setNotice('Shared design opened. Undo returns to yours.')
+      }catch{if(turn===last){setDialog(null);setNotice('This share link is not valid.')}}
+    }
+    void visit()
+    const change=()=>void visit()
+    addEventListener('hashchange',change)
+    return ()=>{last=-1;removeEventListener('hashchange',change)}
   },[])
   useEffect(()=>{
     if(!c.artwork){studio.current?.configure(c);return}
@@ -95,8 +175,8 @@ export function App(){
       }
     })
     return ()=>{active=false}
-  },[c])
-  useEffect(()=>{studio.current?.settings(session)},[session])
+  },[c,started])
+  useEffect(()=>{studio.current?.settings(session)},[session,started])
   useEffect(()=>{if(notice){const id=setTimeout(()=>setNotice(''),2800);return ()=>clearTimeout(id)}},[notice])
   useEffect(()=>{
     const sync=()=>setFull(!!document.fullscreenElement)
@@ -113,19 +193,21 @@ export function App(){
   },[dialog,menu])
   return <main className={(full?'full ':'')+(collapse?'collapsed':'')}>
     <header>
-      <div className="brand"><img alt="" src="/vellune.svg"/>VELLUNE</div><div className="subtitle">Watch Studio</div>
+      <div className="brand"><img alt="" src={import.meta.env.BASE_URL+'vellune.svg'}/>VELLUNE</div><div className="subtitle">Watch Studio</div>
       <div className="headTools">
         <Tool label="Undo" disabled={!past.length} action={undo}><Undo2/></Tool>
         <Tool label="Redo" disabled={!future.length} action={redo}><Redo2/></Tool>
         <i className="divider"/>
+        <Tool label="Share" action={()=>setDialog('Share design')}><Share2/></Tool>
         <button className="library" aria-label="My builds" onClick={()=>setDialog('My builds')}><Grid2X2/><span>My builds</span></button>
         <button className="primary save" onClick={()=>setDialog('Save build')}><Bookmark/>Save<span> build</span></button>
       </div>
     </header>
     <div className="workspace">
       <div className={'stage'+(dark?' dark':'')+(light.background?' custom':'')} style={{backgroundColor:bg}}>
-        <canvas ref={canvas} aria-label="3D watch. Drag to orbit and scroll or pinch to zoom."/>
-        {error&&<p className="problem">{error}</p>}
+        <canvas key={attempt} ref={canvas} aria-label="3D watch. Drag to orbit and scroll or pinch to zoom."/>
+        {problem?<div className="problem" role="alert"><p>{problem.text}</p><button className="outline" onClick={problem.retry}>Try again</button></div>
+          :!ready&&<div className="stageLoading" role="status">Preparing your watch</div>}
         <div className={'titleBlock'+(view==='Macro'||view==='Bracelet'||zoom>1.25?' near':'')}>
           <button className="buildName anchor" aria-label="Choose preset" onClick={()=>open('presets')}><span>{build.name}</span><ChevronDown size={18}/></button>
           <div className="metadata">{c.size} mm <i/>{c.movement==='Manual'?'Hand-wound':c.movement+' Automatic'}</div>
